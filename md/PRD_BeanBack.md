@@ -147,7 +147,7 @@ Setiap ID FR dipasangkan dengan satu cerita Ralph. Semua cerita termasuk MVP dan
 
 | ID | Nama Requirement | Deskripsi | Actor | Priority | Acceptance Criteria |
 |---|---|---|---|---|---|
-| FR-DEM-01 | T1 · Siapkan demo publik BeanBack | Buka workspace sintetis yang terpisah untuk setiap pengunjung. | Pengunjung | High | 1. Kelima rute dapat dibuka tanpa login dan menampilkan Data Simulasi. Navigasi atas berubah menjadi menu ringkas di ponsel.<br>2. Reset Demo meminta konfirmasi. Batal mempertahankan perubahan. Konfirmasi memulihkan data awal dan menghapus transaksi demo terkait.<br>3. Setiap sesi anonim memiliki data sintetis sendiri. Dari sesi B, akses langsung ke data, PDF dan audit sesi A ditolak. Reset A tidak mengubah B dan hasil misi lama tidak masuk kembali setelah reset.<br>4. Sediakan pengujian lokal tanpa jaringan di tests/*.test.mjs untuk setiap cerita. Gunakan data sintetis dan simulasi layanan eksternal dalam pengujian. |
+| FR-DEM-01 | T1 · Siapkan demo publik BeanBack | Buka workspace sintetis yang terpisah untuk setiap pengunjung. | Pengunjung | High | 1. Kelima rute dapat dibuka tanpa login dan menampilkan Data Simulasi. Navigasi atas berubah menjadi menu ringkas di ponsel.<br>2. Reset Demo meminta konfirmasi. Batal mempertahankan perubahan. Konfirmasi memulihkan data awal dan menghapus transaksi demo terkait.<br>3. Setiap sesi anonim memiliki data sintetis sendiri. Dari sesi B, akses langsung ke data, PDF dan audit sesi A ditolak. Reset A tidak mengubah B dan hasil misi lama tidak masuk kembali setelah reset.<br>4. Sediakan pengujian lokal tanpa jaringan di tests/Feature dan tests/Unit untuk setiap cerita. Gunakan data sintetis dan simulasi layanan eksternal dalam pengujian. |
 
 ### Modul Stok & Batch
 
@@ -335,7 +335,7 @@ Ketiga tahap merupakan bagian dari MVP. Urutan ini menjelaskan dependensi pekerj
 |---|---|
 | Kebutuhan produk | 12 ID FR dipetakan ke T1–T12. Lihat bagian 10. |
 | Desain dan alur | Rujukan tertulis tersedia di FLOW.md dan TECH.md. Tampilan aplikasi belum diuji. |
-| Implementasi | Workspace masih berisi dokumen perencanaan. Belum ada kode aplikasi yang dapat diaudit. |
+| Implementasi | Kerangka Laravel dan lima rute pratinjau tersedia. Fitur operasional belum diimplementasikan. |
 | Bukti yang perlu dikumpulkan | Hasil uji per kriteria, tangkapan layar, PDF, audit dan pengukuran kinerja. |
 
 ---
@@ -362,7 +362,7 @@ Gunakan horizon empat hari dan anggaran Rp2.500.000. Untuk menguji kalkulator se
 - Navigasi atas tanpa sidebar. Gunakan Cream Paper #faf8f0, kartu putih radius 24 px, modal 32 px, garis #e5e7eb dan peringatan #f5d5cf. Label status tetap terbaca tanpa bergantung pada warna.
 - Marigold #ffdd00 dengan teks hitam khusus Jalankan Misi Pengadaan. Terracotta #d8573f khusus Setujui & Eksekusi. Opsi dari ringkasan untuk teks putih adalah #b8402a. Periksa kontras sebelum rilis.
 - Plus Jakarta Sans atau Manrope untuk teks, IBM Plex Mono dengan angka tabular untuk rupiah, kode batch dan JSON. Gunakan BeanBack di UI, PDF dan ekspor.
-- Rekomendasi stack dari diskusi meliputi Next.js App Router, TypeScript, Tailwind v4, Gemini melalui @google/genai, Zod, Supabase PostgreSQL, Drizzle, pdf-lib dan Vercel.
+- Stack revisi menggunakan Laravel 13, Eloquent, Inertia React, TypeScript dan Tailwind CSS v4. Database lokal memakai SQLite dengan PostgreSQL sebagai target operasional.
 - Data utama mencakup bahan dan batch, menu dan resep, pemasok dan katalog, misi dan log alat, persetujuan, PO dan item masuk, antrean pesan, audit dan transaksi kasir.
 
 ### Estimasi halaman dan frame Figma
