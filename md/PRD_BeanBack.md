@@ -334,8 +334,8 @@ Ketiga tahap merupakan bagian dari MVP. Urutan ini menjelaskan dependensi pekerj
 | Area | Status saat penyusunan v0.3 |
 |---|---|
 | Kebutuhan produk | 12 ID FR dipetakan ke T1–T12. Lihat bagian 10. |
-| Desain dan alur | Rujukan tertulis tersedia di FLOW.md dan TECH.md. Tampilan aplikasi belum diuji. |
-| Implementasi | Kerangka Laravel dan lima rute pratinjau tersedia. Fitur operasional belum diimplementasikan. |
+| Desain dan alur | Rujukan tertulis tersedia di FLOW.md dan TECH.md. Uji browser tersedia di e2e/design.spec.ts. |
+| Implementasi | Laravel menyimpan data operasional di SQLite atau PostgreSQL. Integrasi Gemini memerlukan kunci serta ID model. Pengiriman demo menggunakan outbox simulasi. |
 | Bukti yang perlu dikumpulkan | Hasil uji per kriteria, tangkapan layar, PDF, audit dan pengukuran kinerja. |
 
 ---
@@ -367,7 +367,7 @@ Gunakan horizon empat hari dan anggaran Rp2.500.000. Untuk menguji kalkulator se
 
 ### Estimasi halaman dan frame Figma
 
-**5 halaman utama, 20 kondisi tampilan utama dan 10 komponen tambahan.** Angka berikut untuk perencanaan desain, bukan jumlah URL baru. Setiap kondisi mewakili satu frame contoh. Komponen tambahan dapat digunakan lintas kondisi.
+**5 halaman utama, 20 kondisi tampilan utama, 6 rute formulir dan 5 panel pendukung.**
 
 | Halaman | Rute | Kondisi tampilan yang perlu digambar | Frame per ukuran |
 |---|---|---|---:|
@@ -378,17 +378,18 @@ Gunakan horizon empat hari dan anggaran Rp2.500.000. Untuk menguji kalkulator se
 | Kasir Mini | /pos | Keranjang kosong, siap dicatat, bahan kurang | 3 |
 | **Total** | | | **20** |
 
-**10 komponen tambahan** terpisah dari 20 kondisi di atas.
+### Halaman formulir
 
-| Lokasi | Modal atau panel | Jumlah |
-|---|---|---:|
-| Global | Konfirmasi Reset Demo, navigasi ponsel | 2 |
-| Command Center | Jejak Agen, Mengapa jumlah ini?, Revisi dengan Catatan | 3 |
-| Stok & Batch | Tambah Bahan / Batch | 1 |
-| Pemasok | Tambah Pemasok, Tambah/Edit Item Katalog | 2 |
-| PO & Audit Log | Pratinjau PO, penerimaan per item | 2 |
+| Halaman induk | Formulir | URL |
+|---|---|---|
+| Pemasok | Tambah Pemasok | /suppliers/create |
+| Pemasok | Tambah Item Katalog | /suppliers/{supplier}/catalog/create |
+| Pemasok | Edit Item Katalog | /suppliers/{supplier}/catalog/{item}/edit |
+| Stok & Batch | Tambah Bahan / Batch | /inventory/create |
+| PO & Audit Log | Konfirmasi Barang Diterima | /orders/{order}/receipts/create |
+| Command Center | Revisi dengan Catatan | /missions/revise |
 
-Untuk desain lengkap, perkirakan **40 frame halaman** bila seluruh kondisi dibuat untuk desktop dan ponsel, ditambah komponen di atas. Pratinjau memakai dua panel di desktop dan tab di ponsel. Untuk putaran awal, buat 5 halaman × 2 ukuran terlebih dahulu, lalu lengkapi kondisi lain. Dari empat frame referensi yang disebut dalam ringkasan, Kasir Mini adalah satu-satunya halaman utama baru. Empat halaman lama perlu disesuaikan. Varian kecil seperti peringatan cuaca dan kebutuhan nol bisa memakai komponen yang sama.
+Formulir mempunyai halaman sendiri pada desktop dan ponsel. Validasi tampil pada halaman yang sama. Simpan dan Batal mengembalikan pengguna ke halaman induk. Lima panel pendukung mencakup konfirmasi Reset Demo, navigasi ponsel, Jejak Agen, Mengapa jumlah ini? dan pratinjau PO. Estimasi desain untuk 20 kondisi utama dan 6 halaman formulir pada dua ukuran layar adalah 52 frame.
 
 ---
 

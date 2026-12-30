@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'fail_message' => env('SIMULATE_MESSAGE_FAILURE', false),
     'demo' => env('DEMO_MODE', true),
     'weather' => env('WEATHER_MODE', 'fixture'),
     'gemini' => [

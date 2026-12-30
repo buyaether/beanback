@@ -1,0 +1,425 @@
+import { Link } from "@inertiajs/react";
+import { ArrowLeft, Check } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { type Props, rp } from "./ui";
+
+export const formTitles = {
+    supplier: "Tambah Pemasok",
+    batch: "Tambah Bahan / Batch",
+    catalog: "Tambah Item Katalog",
+    edit: "Edit Item Katalog",
+    receive: "Konfirmasi Barang Diterima",
+    revise: "Revisi dengan Catatan",
+};
+export type Entry = {
+    form: keyof typeof formTitles;
+    id: number | null;
+    item: number | null;
+};
+
+export function EntryPage({
+    entry,
+    items,
+    data,
+    path,
+    parent,
+    save,
+    busy,
+    serverError,
+}: Props & {
+    entry: Entry;
+    parent: string;
+    busy: boolean;
+    serverError: string;
+    save: (
+        action: string,
+        fields: Record<string, string | number | number[]>,
+    ) => void;
+}) {
+    const { form, id, item } = entry;
+    const supplier =
+        id !== null && (form === "catalog" || form === "edit")
+            ? data.suppliers[id]
+            : null;
+    const order = form === "receive" ? data.orders[id!] : null;
+    const row = supplier?.[4].find((r) => r[0] === item);
+    const [selected, select] = useState(item ?? 0);
+    const [u, setUnit] = useState("L"),
+        [roasted, setRoasted] = useState(false);
+    const unit = (i: number) => data.materials[i]?.unit ?? u;
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const details = {
+        supplier:
+            "Masukkan identitas pemasok dan ketentuan pengiriman. Setelah disimpan, Anda bisa menambahkan item katalog.",
+        batch: "Catat batch baru untuk bahan yang tersedia. Kode batch dibuat otomatis saat disimpan.",
+        catalog:
+            supplier?.[0] + " · Pilih bahan dan tentukan syarat pemesanan.",
+        edit:
+            supplier?.[0] +
+            " · Perubahan harga berlaku untuk perencanaan berikutnya.",
+        receive:
+            order?.code +
+            " · " +
+            order?.name +
+            " · Catat jumlah yang benar-benar tiba.",
+        revise:
+            "Total draf saat ini " +
+            rp(data.plan.total) +
+            ". Sesuaikan periode atau anggaran untuk menghitung ulang. Catatan disimpan bersama draf.",
+    };
+    function submit(e: FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        const values = Object.fromEntries(
+            new FormData(e.currentTarget),
+        ) as Record<string, string>;
+        const invalid: Record<string, string> = {};
+        for (const el of e.currentTarget.elements) {
+            if (!(
+                el instanceof HTMLInputElement ||
+                el instanceof HTMLTextAreaElement ||
+                el instanceof HTMLSelectElement
+            ))
+                continue;
+            if (!el.value.trim()) invalid[el.name] = "Kolom ini wajib diisi.";
+            else if (!el.validity.valid)
+                invalid[el.name] =
+                    el instanceof HTMLInputElement && el.type === "number"
+                        ? "Masukkan angka " +
+                          (el.step === "0.001"
+                              ? "maksimal tiga desimal"
+                              : "bulat") +
+                          " antara " +
+                          el.min +
+                          " dan " +
+                          el.max +
+                          "."
+                        : "Periksa kembali isian ini.";
+        }
+        const amounts = order?.lines.map((_, i) => Number(values[i]));
+        if (amounts?.every((q) => q === 0))
+            invalid["0"] = "Isi setidaknya satu jumlah yang diterima.";
+        setErrors(invalid);
+        if (Object.keys(invalid).length) {
+            (
+                e.currentTarget.elements.namedItem(
+                    Object.keys(invalid)[0],
+                ) as HTMLElement
+            )?.focus();
+            return;
+        }
+        if (order && amounts)
+            save("receive", { id: id!, amounts, expiry: values.expiry });
+        else if (supplier)
+            save("catalog", { ...values, id: id!, item: selected });
+        else
+            save(
+                form,
+                selected === -1 ? { ...values, newMaterial: 1 } : values,
+            );
+    }
+    function feedback(name: string) {
+        return (
+            errors[name] && (
+                <small id={"err-" + name} className="field-error">
+                    {errors[name]}
+                </small>
+            )
+        );
+    }
+    function field(
+        name: string,
+        label: string,
+        value?: number | string,
+        max = 999999,
+        min = 1,
+        type = "number",
+        step = 1,
+    ) {
+        return (
+            <label>
+                {label}
+                <input
+                    type={type}
+                    name={name}
+                    required
+                    defaultValue={value}
+                    maxLength={type === "text" ? max : undefined}
+                    min={type === "number" ? min : undefined}
+                    max={type === "number" ? max : undefined}
+                    step={type === "number" ? step : undefined}
+                    aria-invalid={!!errors[name]}
+                    aria-describedby={errors[name] ? "err-" + name : undefined}
+                />
+                {feedback(name)}
+            </label>
+        );
+    }
+    return (
+        <section className="entry">
+            <Link className="inline back-link" href={path}>
+                <ArrowLeft />
+                Kembali ke {parent}
+            </Link>
+            <h1>{formTitles[form]}</h1>
+            <p>{details[form]}</p>
+            <form
+                noValidate
+                className="paper pad"
+                onSubmit={submit}
+                onChange={(e) => {
+                    const key = e.target.getAttribute("name");
+                    if (!key) return;
+                    setErrors((prev) => ({ ...prev, [key]: "" }));
+                }}
+            >
+                {form === "supplier" && (
+                    <>
+                        <h3>Identitas pemasok</h3>
+                        <div className="entry-grid">
+                            {field(
+                                "name",
+                                "Nama pemasok",
+                                undefined,
+                                60,
+                                1,
+                                "text",
+                            )}
+                            {field(
+                                "category",
+                                "Kategori",
+                                "Umum",
+                                50,
+                                1,
+                                "text",
+                            )}
+                            {field("city", "Kota", undefined, 40, 1, "text")}
+                        </div>
+                        <h3 className="ruled">Pengiriman</h3>
+                        <div className="entry-grid">
+                            {field(
+                                "lead",
+                                "Waktu kirim (hari)",
+                                undefined,
+                                30,
+                                0,
+                            )}
+                            {field(
+                                "shipping",
+                                "Ongkir (Rp)",
+                                undefined,
+                                999999,
+                                0,
+                            )}
+                        </div>
+                    </>
+                )}
+                {(form === "batch" || supplier) && (
+                    <label>
+                        Bahan
+                        <select
+                            name="item"
+                            value={selected}
+                            disabled={form === "edit"}
+                            onChange={(e) => select(Number(e.target.value))}
+                        >
+                            {form === "batch" && (
+                                <option value={-1}>+ Bahan baru</option>
+                            )}
+                            {items.map((name, i) => (
+                                <option key={i} value={i}>
+                                    {name} ({unit(i)})
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                )}
+                {form === "batch" && selected === -1 && (
+                    <div className="entry-grid">
+                        {field("name", "Nama bahan", undefined, 60, 1, "text")}
+                        <label>
+                            Satuan
+                            <select
+                                name="unit"
+                                value={u}
+                                onChange={(e) => setUnit(e.target.value)}
+                            >
+                                <option>L</option>
+                                <option>kg</option>
+                                <option>pcs</option>
+                            </select>
+                        </label>
+                        {field(
+                            "minimum",
+                            "Ambang minimum (" +
+                                (u === "L" ? "mL" : u === "kg" ? "g" : "pcs") +
+                                ")",
+                            0,
+                            9999999,
+                            0,
+                        )}
+                        {field("warning", "Hampir basi (hari)", 1, 365, 0)}
+                        {field("lifetime", "Umur simpan (hari)", 7, 3650)}
+                    </div>
+                )}
+                {form === "batch" && (
+                    <label className="inline">
+                        <input
+                            type="checkbox"
+                            name="useRoast"
+                            checked={roasted}
+                            onChange={(e) => setRoasted(e.target.checked)}
+                        />
+                        Hitung batas pakai dari tanggal sangrai
+                    </label>
+                )}
+                {form === "batch" && (
+                    <div className="entry-grid">
+                        {field(
+                            "qty",
+                            "Jumlah (" + unit(selected) + ")",
+                            undefined,
+                            10000,
+                            unit(selected) !== "pcs" ? 0.001 : 1,
+                            "number",
+                            unit(selected) !== "pcs" ? 0.001 : 1,
+                        )}
+                        {field(
+                            roasted ? "roast" : "expiry",
+                            roasted ? "Tanggal sangrai" : "Batas pakai",
+                            undefined,
+                            0,
+                            0,
+                            "date",
+                        )}
+                    </div>
+                )}
+                {supplier && (
+                    <>
+                        {form === "catalog" &&
+                            supplier[4].some((r) => r[0] === selected) && (
+                                <p className="notice">
+                                    Bahan ini sudah ada. Menyimpan akan
+                                    memperbarui ketentuan lama.
+                                </p>
+                            )}
+                        {field(
+                            "price",
+                            "Harga per " + unit(selected) + " (Rp)",
+                            row?.[1],
+                            9999999,
+                        )}
+                        <div className="entry-grid">
+                            {field(
+                                "min",
+                                "Minimum pembelian (" + unit(selected) + ")",
+                                row?.[2],
+                                1000,
+                            )}
+                            {field(
+                                "pack",
+                                "Kelipatan kemasan (" + unit(selected) + ")",
+                                row?.[3],
+                                1000,
+                            )}
+                        </div>
+                    </>
+                )}
+                {order && (
+                    <>
+                        <div className="entry-grid">
+                            {order.lines.map((l, i) => (
+                                <div key={i}>
+                                    {field(
+                                        String(i),
+                                        items[l.i] +
+                                            " · sisa " +
+                                            (l.qty - l.received) +
+                                            " " +
+                                            unit(l.i),
+                                        l.qty - l.received,
+                                        l.qty - l.received,
+                                        0,
+                                        "number",
+                                        l.unit === "pcs" ? 1 : 0.001,
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                        {field(
+                            "expiry",
+                            "Batas pakai kiriman ini",
+                            undefined,
+                            0,
+                            0,
+                            "date",
+                        )}
+                        <p>
+                            Untuk tanggal berbeda, catat satu bahan dahulu dan
+                            isi 0 pada bahan lainnya.
+                        </p>
+                    </>
+                )}
+                {form === "revise" && (
+                    <>
+                        <label>
+                            Tujuan misi
+                            <textarea
+                                required
+                                name="goal"
+                                maxLength={300}
+                                defaultValue={data.plan.goal}
+                            />
+                            {feedback("goal")}
+                        </label>
+                        <div className="entry-grid">
+                            <label>
+                                Periode kebutuhan
+                                <select
+                                    name="days"
+                                    defaultValue={data.plan.days}
+                                >
+                                    {[2, 4, 7].map((n) => (
+                                        <option value={n} key={n}>
+                                            {n} hari
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            {field(
+                                "budget",
+                                "Batas anggaran (Rp)",
+                                data.plan.budget,
+                                999999999,
+                            )}
+                        </div>
+                        <label>
+                            Catatan untuk draf berikutnya
+                            <textarea required name="note" maxLength={300} />
+                            {feedback("note")}
+                        </label>
+                    </>
+                )}
+                {serverError && (
+                    <p role="alert" className="field-error">
+                        {serverError}
+                    </p>
+                )}
+                <div className="ruled row wrap">
+                    <Link className="button" href={path}>
+                        Batal
+                    </Link>
+                    <button disabled={busy} className="dark" type="submit">
+                        <Check />
+                        {busy
+                            ? "Menyimpan…"
+                            : order
+                              ? "Catat penerimaan"
+                              : form === "revise"
+                                ? "Hitung ulang"
+                                : "Simpan"}
+                    </button>
+                </div>
+            </form>
+        </section>
+    );
+}

@@ -1,45 +1,194 @@
-import '../css/app.css';
-import { createInertiaApp, Link } from '@inertiajs/react';
-import { createRoot } from 'react-dom/client';
-import { ArrowUpRight, Coffee, ClipboardList, Store, Package, ShoppingBag, Compass } from 'lucide-react';
+import "../css/app.css";
+import { createInertiaApp, Link, router } from "@inertiajs/react";
+import { createRoot } from "react-dom/client";
+import { useState, useEffect, useRef } from "react";
+import {
+    CloudRain,
+    RotateCcw,
+    Menu,
+    Store,
+    ArrowUpRight,
+    FlaskConical,
+} from "lucide-react";
+import { Modal, Brand, type Props, type Page } from "./ui";
+import { Command } from "./Command";
+import { Inventory, Suppliers, Orders, Pos } from "./Modules";
+import { EntryPage, formTitles, type Entry } from "./EntryPage";
 
-const sections = [
-    { path: '/', name: 'Command Center', icon: Compass, detail: 'Rencanakan belanja bahan berdasarkan stok, cuaca dan anggaran.' },
-    { path: '/inventory', name: 'Stok & Batch', icon: Package, detail: 'Periksa jumlah bahan dan masa simpan setiap batch.' },
-    { path: '/suppliers', name: 'Pemasok', icon: Store, detail: 'Bandingkan harga, minimum pembelian dan waktu kirim.' },
-    { path: '/orders', name: 'PO & Audit Log', icon: ClipboardList, detail: 'Telusuri pesanan, persetujuan dan penerimaan barang.' },
-    { path: '/pos', name: 'Kasir Mini', icon: ShoppingBag, detail: 'Catat penjualan menu dan pemakaian bahan sesuai resep.' },
+const paths = ["/", "/inventory", "/suppliers", "/orders", "/pos"];
+const titles = [
+    "Command Center",
+    "Stok & Batch",
+    "Pemasok",
+    "PO & Audit Log",
+    "Kasir Mini",
 ];
-
-function Workspace({ path }: { path: string }) {
-    const current = sections.find(item => item.path === path)!;
+function Workspace(props: Props & { entry: Entry | null }) {
+    const { path, data, entry } = props;
+    const index = paths.indexOf(path);
+    const Current = [Command, Inventory, Suppliers, Orders, Pos][index];
+    const [modal, setModal] = useState("");
+    const [message, setMessage] = useState("");
+    const busy = useRef(false);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
+    useEffect(() => {
+        document.title =
+            (entry ? formTitles[entry.form] : titles[index]) + " · BeanBack";
+    }, [index, entry]);
+    useEffect(() => {
+        if (message) {
+            const id = setTimeout(() => setMessage(""), 4500);
+            return () => clearTimeout(id);
+        }
+    }, [message]);
+    const act: Page["act"] = (action, values = {}, done) => {
+        if (busy.current) return;
+        busy.current = true;
+        setError("");
+        setLoading(true);
+        router.post(
+            "/demo",
+            { action, version: data.version, ...values },
+            {
+                headers: { "Idempotency-Key": data.version + "-" + action },
+                preserveScroll: entry ? "errors" : action !== "reset",
+                preserveState: action !== "reset",
+                onSuccess: (page) => {
+                    done?.();
+                    const next = page.props.data as Props["data"];
+                    if (!["plan", "step", "retry"].includes(action))
+                        setMessage(next.log[0]?.[1] ?? "Demo dipulihkan");
+                },
+                onError: (errors) => {
+                    setError(Object.values(errors).join(" "));
+                },
+                onFinish: () => {
+                    busy.current = false;
+                    setLoading(false);
+                },
+            },
+        );
+    };
+    const links = paths.map((p, i) => (
+        <Link
+            key={p}
+            href={p}
+            aria-current={path === p ? "page" : undefined}
+            onClick={() => setModal("")}
+        >
+            {titles[i]}
+        </Link>
+    ));
     return (
-        <div className="mx-auto max-w-5xl px-5 sm:px-10">
-            <header className="flex items-center justify-between border-b border-black/10 py-6">
-                <Link href="/" className="flex items-center gap-2 text-2xl font-extrabold tracking-tight">
-                    <Coffee aria-hidden="true" />BeanBack
+        <>
+            <header className="top">
+                <nav>{links.slice(0, 4)}</nav>
+                <button
+                    className="hamburger circle"
+                    aria-label="Buka navigasi"
+                    onClick={() => setModal("nav")}
+                >
+                    <Menu />
+                </button>
+                <Link className="brand" href="/">
+                    <Brand />
+                    BeanBack
                 </Link>
-                <span className="rounded-full bg-[#e7eddb] px-3 py-2 text-xs font-bold text-[#365130]">Data Simulasi</span>
+                <div className="inline meta">
+                    <span className="inline">
+                        <FlaskConical />
+                        Data Simulasi
+                    </span>
+                    <span className="weather inline">
+                        <CloudRain />
+                        {data.plan.weather?.source === "Open-Meteo"
+                            ? "Bogor · Live"
+                            : "Bogor"}
+                    </span>
+                    <button
+                        onClick={() => setModal("reset")}
+                        aria-label="Reset Demo"
+                    >
+                        <RotateCcw />
+                        <span>Reset Demo</span>
+                    </button>
+                </div>
             </header>
-            <main className="py-10 sm:py-16">
-                <p className="font-mono text-xs uppercase tracking-widest text-[#904531]">Pratinjau navigasi</p>
-                <h1 className="mt-4 text-4xl font-extrabold tracking-tight sm:text-6xl">{current.name}</h1>
-                <p className="mt-4 text-stone-600">{current.detail}</p>
-                <p className="mt-2 text-sm text-stone-600">Fitur operasional belum aktif.</p>
-                <nav aria-label="Modul lainnya" className="mt-10 grid gap-4 sm:grid-cols-2">
-                    {sections.filter(item => item.path !== path).map(({path, name, detail, icon: Icon}) => (
-                        <Link key={path} href={path} className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm hover:border-stone-500">
-                            <div className="flex justify-between text-[#925839]"><Icon /><ArrowUpRight /></div>
-                            <h2 className="mt-5 text-xl font-bold">{name}</h2>
-                            <p className="mt-2 text-sm leading-6 text-stone-600">{detail}</p>
-                        </Link>
-                    ))}
-                </nav>
+            <main>
+                <div className="mobile-meta">
+                    <FlaskConical />
+                    Data Simulasi ·{" "}
+                    {data.plan.weather?.source === "Open-Meteo"
+                        ? "Bogor · Live"
+                        : "Bogor"}
+                </div>
+                {entry ? (
+                    <EntryPage
+                        {...props}
+                        entry={entry}
+                        parent={titles[index]}
+                        busy={loading}
+                        serverError={error}
+                        save={act}
+                    />
+                ) : (
+                    <>
+                        <div className="pageTitle row">
+                            <h1>{titles[index]}</h1>
+                            {index !== 4 ? (
+                                <Link className="button" href="/pos">
+                                    <Store />
+                                    Kasir Mini <ArrowUpRight />
+                                </Link>
+                            ) : (
+                                <Link className="button" href="/">
+                                    Misi <ArrowUpRight />
+                                </Link>
+                            )}
+                        </div>
+                        {error && (
+                            <p role="alert" className="notice">
+                                {error}
+                            </p>
+                        )}
+                        <Current key={path} {...props} act={act} />
+                    </>
+                )}
             </main>
-        </div>
+            {modal === "nav" && (
+                <Modal title="Navigasi" close={() => setModal("")}>
+                    <nav className="stack">{links}</nav>
+                    <p>
+                        Data Simulasi ·{" "}
+                        {data.plan.weather?.source === "Open-Meteo"
+                            ? "Bogor · Live"
+                            : "Bogor"}
+                    </p>
+                </Modal>
+            )}
+            {modal === "reset" && (
+                <Modal title="Reset Demo?" close={() => setModal("")}>
+                    <p>
+                        Seluruh perubahan stok, katalog, misi, dan pesanan pada
+                        sesi ini akan diganti dengan data awal.
+                    </p>
+                    <div className="inline">
+                        <button onClick={() => setModal("")}>Batal</button>
+                        <button className="dark" onClick={() => act("reset")}>
+                            Reset Demo
+                        </button>
+                    </div>
+                </Modal>
+            )}
+            {(message || loading) && (
+                <div role="status" className="toast">
+                    {loading ? "Memproses…" : message}
+                </div>
+            )}
+        </>
     );
 }
-
 void createInertiaApp({
     resolve: () => Workspace,
     setup({ el, App, props }) {

@@ -77,3 +77,10 @@ Jalankan skrip pemeriksaan tipe, lint dan build yang benar-benar terdaftar bila 
 | UI | Uji ponsel 360 px, batas 1023/1024 px dan desktop 1440 px. Periksa fokus dialog, navigasi dan status gagal. |
 
 Sebelum menyelesaikan tugas, bandingkan perubahan dengan kriteria PRD terkait. Periksa perubahan Git termasuk file baru. Perbarui dokumentasi bila kontrak atau perilaku berubah. Laporkan file yang berubah, pemeriksaan yang benar-benar dijalankan, hasil dan keterbatasan. Bedakan hasil simulasi dari pengujian layanan langsung.
+
+## Aturan formulir data
+
+- Setiap formulir untuk menambah atau mengedit data wajib memiliki halaman dan URL tersendiri yang bisa dimuat ulang. Gunakan tautan biasa atau Inertia Link dari halaman asal.
+- Jangan menempatkan formulir input data di pop-up, modal, dialog, drawer atau overlay, termasuk pada ponsel. Aturan ini juga berlaku untuk pencatatan penerimaan dan revisi misi.
+- Sediakan judul halaman, tautan kembali, tombol Batal dan tindakan Simpan yang jelas. Jika validasi gagal, pertahankan isian dan tampilkan kesalahan pada halaman. Setelah berhasil atau batal, kembali ke daftar atau halaman asal.
+- Dialog hanya untuk pratinjau, informasi, navigasi atau konfirmasi singkat tanpa kolom input. Uji URL, muat ulang, validasi, simpan dan batal pada desktop serta ponsel.

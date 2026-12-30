@@ -476,3 +476,10 @@ Bagian ini mengadaptasi gaya visual di atas untuk aplikasi operasional **BrewPas
     - **Tab:** `Persetujuan` | `Jejak Agen` | `Perubahan DB`.
     - Saat agen masih berjalan (`PLANNING` / `EXECUTING`), kolom kanan sementara menampilkan *checklist* progres berbahasa manusia, lalu beralih otomatis ke **Order Slip** begitu mencapai `WAITING_APPROVAL`.
     - Semua angka pada kolom kiri dan kanan wajib sinkron dari **1 state misi** (contoh simulasi: 3 draf PO terpisah *Dairy Lokal B*, *Roastery Bogor C*, *Artisan Bakery D*, total `Rp2.006.000` vs budget `Rp2.500.000`, sisa `Rp494.000`; *Fresh Milk* `14 L` di *Dairy Lokal B* `Rp24.000/L` MOQ `6 L` menggantikan *Dairy Grosir A* `Rp21.000/L` MOQ `24 L` untuk mencegah surplus `10 L` basi senilai `Rp210.000`, hemat bersih `Rp178.000`).
+
+## Aturan formulir data
+
+- Setiap formulir untuk menambah atau mengedit data wajib memiliki halaman dan URL tersendiri yang bisa dimuat ulang. Gunakan tautan biasa atau Inertia Link dari halaman asal.
+- Jangan menempatkan formulir input data di pop-up, modal, dialog, drawer atau overlay, termasuk pada ponsel. Aturan ini juga berlaku untuk pencatatan penerimaan dan revisi misi.
+- Sediakan judul halaman, tautan kembali, tombol Batal dan tindakan Simpan yang jelas. Jika validasi gagal, pertahankan isian dan tampilkan kesalahan pada halaman. Setelah berhasil atau batal, kembali ke daftar atau halaman asal.
+- Dialog hanya untuk pratinjau, informasi, navigasi atau konfirmasi singkat tanpa kolom input. Uji URL, muat ulang, validasi, simpan dan batal pada desktop serta ponsel.

@@ -40,6 +40,8 @@ flowchart TD
 
 ## 2. Titik masuk dan tindakan per halaman
 
+Untuk tambah, edit, penerimaan dan revisi, buka halaman formulir khusus. Jika isian salah, tampilkan pesan di halaman dan pertahankan isian. Batal kembali tanpa mutasi. Simpan yang berhasil kembali ke halaman induk dan menampilkan hasilnya.
+
 | Halaman | Tindakan pengguna | Respons sistem |
 |---|---|---|
 | Command Center · / | Isi jumlah hari dan anggaran, jalankan misi | Tampilkan progres pada Order Slip. Buka Lihat Jejak Agen untuk melihat alat, sumber, hasil dan kegagalan. |
