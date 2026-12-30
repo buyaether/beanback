@@ -1,0 +1,12 @@
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans/index.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+@theme {
+    --font-sans: "Plus Jakarta Sans Variable", sans-serif;
+    --font-mono: "IBM Plex Mono", monospace;
+}
+
+body { background: #faf8f0; color: #30261f; }
+a:focus-visible { outline: 3px solid #b8402a; outline-offset: 3px; }
+
