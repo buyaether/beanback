@@ -4,19 +4,19 @@
 
 ## 1. Keputusan arsitektur
 
-Bangun satu aplikasi Next.js dengan lima halaman, satu backend dan satu PostgreSQL. Gunakan modul TypeScript terpisah untuk stok, perhitungan permintaan, pemilihan pemasok dan persetujuan. Dengan struktur ini, kasir dan agen memakai aturan stok yang sama dan tim dapat menguji kalkulasi tanpa memanggil model.
+Bangun satu aplikasi Laravel dengan lima halaman, satu backend dan satu PostgreSQL. Gunakan modul PHP terpisah untuk stok, perhitungan permintaan, pemilihan pemasok dan persetujuan. Dengan struktur ini, kasir dan agen memakai aturan stok yang sama dan tim dapat menguji kalkulasi tanpa memanggil model.
 
 | Lapisan | Rekomendasi | Alasan |
 |---|---|---|
-| Runtime | Node.js 26.x, npm 11, TypeScript strict | Selaras dengan mesin pengembangan dan [runtime Vercel](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions). Tetapkan engines.node dan simpan package-lock.json. |
-| Web | [Next.js App Router](https://nextjs.org/docs/app/getting-started/installation) versi stabil dan React yang kompatibel | Server Components membaca data awal. Client Components menangani keranjang, formulir, perbandingan dan progres. Route Handlers menggunakan runtime Node.js. |
+| Runtime | PHP 8.4 dan Laravel 13 | Node.js 26 dan npm 11 digunakan untuk build aset. |
+| Web | Inertia 3, React 19, TypeScript dan Vite | Laravel menangani routing, sesi dan controller. |
 | UI | Tailwind CSS v4, Radix Dialog dan Tabs, Lucide | Komponen interaktif bisa mengikuti desain Cream Paper dan navigasi keyboard. |
-| Data | Supabase PostgreSQL, Drizzle ORM, postgres.js | Transaksi, penguncian baris dan batas unik untuk stok serta PO. |
-| AI | @google/genai, model Gemini Flash yang mendukung [function calling](https://ai.google.dev/gemini-api/docs/function-calling), Zod | Model memilih alat yang diizinkan. Server memvalidasi parameter dan menghitung hasil numerik. Pilih ID model yang tersedia melalui konfigurasi. |
-| Integrasi | [Open-Meteo](https://open-meteo.com/en/docs), pdf-lib, outbox PostgreSQL | Cuaca Bogor, PDF dari rincian PO tersimpan dan simulasi pesan yang dapat diaudit. |
-| Pengujian | node:test, PostgreSQL khusus pengujian, Playwright | Pisahkan aturan bisnis, pengujian transaksi serentak dan alur browser. |
+| Data | Eloquent, SQLite lokal dan PostgreSQL | Transaksi, penguncian baris dan batas unik untuk stok serta PO. |
+| AI | Laravel HTTP Client, model Gemini Flash yang mendukung [function calling](https://ai.google.dev/gemini-api/docs/function-calling), Laravel Validator | Model memilih alat yang diizinkan. Server memvalidasi parameter dan menghitung hasil numerik. Pilih ID model yang tersedia melalui konfigurasi. |
+| Integrasi | [Open-Meteo](https://open-meteo.com/en/docs), DomPDF, outbox PostgreSQL | Cuaca Bogor, PDF dari rincian PO tersimpan dan simulasi pesan yang dapat diaudit. |
+| Pengujian | PHPUnit, PostgreSQL khusus pengujian, Playwright | Pisahkan aturan bisnis, pengujian transaksi serentak dan alur browser. |
 
-Gunakan URL koneksi runtime melalui Supavisor transaction mode dengan postgres.js `prepare: false`. Gunakan direct connection atau session mode untuk migrasi sesuai [panduan koneksi Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres). Pilih region fungsi sedekat mungkin dengan database. Hindari menyimpan dokumen atau progres misi pada disk lokal fungsi.
+Gunakan koneksi PostgreSQL melalui PDO pgsql untuk pengujian transaksi serentak dan operasional. SQLite cukup untuk pratinjau lokal.
 
 ## 2. Spesifikasi layar
 
@@ -38,15 +38,15 @@ Gunakan URL koneksi runtime melalui Supavisor transaction mode dengan postgres.j
 
 | Direktori usulan | Tanggung jawab |
 |---|---|
-| src/app dan src/app/api | Halaman, layout, validasi sesi, kontrak HTTP |
-| src/components | Komponen bersama serta tampilan per fitur |
-| src/domain | Fungsi murni FIFO, BOM, proyeksi, MOQ, ongkir, batas anggaran dan transisi status |
-| src/server/db | Skema Drizzle, transaksi, query terbatas sesi dan seed sintetis |
-| src/server/agent | Daftar alat, orkestrasi, batas percobaan dan jejak |
-| src/server/integrations | Gemini, cuaca, PDF, outbox dan adaptor pengujian |
+| routes/web.php dan app/Http | Halaman, layout, validasi sesi, kontrak HTTP |
+| resources/js/components | Komponen bersama serta tampilan per fitur |
+| app/Domain | Fungsi murni FIFO, BOM, proyeksi, MOQ, ongkir, batas anggaran dan transisi status |
+| app/Models dan database/migrations | Skema Eloquent, transaksi, query terbatas sesi dan seed sintetis |
+| app/Agent | Daftar alat, orkestrasi, batas percobaan dan jejak |
+| app/Integrations | Gemini, cuaca, PDF, outbox dan adaptor pengujian |
 | tests dan e2e | Data acuan, pengujian domain, integrasi dan browser |
 
-Komponen server membaca melalui fungsi layanan yang sama dengan API. Browser hanya mengirim maksud pengguna, misalnya ID menu dan jumlah. Harga, total, kelayakan stok, identitas sesi dan hak eksekusi ditentukan ulang di server.
+Controller Inertia membaca melalui fungsi layanan yang sama dengan API. Browser hanya mengirim maksud pengguna, misalnya ID menu dan jumlah. Harga, total, kelayakan stok, identitas sesi dan hak eksekusi ditentukan ulang di server.
 
 ## 4. Model data minimum
 
@@ -67,7 +67,7 @@ Indeks utama mengikuti query FIFO (workspace, bahan, received_at, id), riwayat t
 
 ## 5. Kontrak API internal
 
-Semua jalur di bawah memakai awalan `/api`. Validasi body dan respons alat dengan Zod. Gunakan `Idempotency-Key` untuk penjualan, simulasi, keputusan, eksekusi, pengiriman ulang dan penerimaan. Pengulangan kunci dengan isi sama mengembalikan hasil semula. Isi berbeda menghasilkan 409.
+Semua jalur di bawah memakai awalan `/api`. Validasi body dan respons alat dengan Laravel Validator. Gunakan `Idempotency-Key` untuk penjualan, simulasi, keputusan, eksekusi, pengiriman ulang dan penerimaan. Pengulangan kunci dengan isi sama mengembalikan hasil semula. Isi berbeda menghasilkan 409.
 
 | Metode dan jalur | Hasil |
 |---|---|
@@ -118,12 +118,12 @@ Hasil yang diharapkan adalah tambahan stok 12.000 mL, sisa 2.000 mL dan status P
 
 | Variabel server | Penggunaan |
 |---|---|
-| DATABASE_URL, MIGRATION_DATABASE_URL | Koneksi aplikasi dan migrasi terpisah |
+| DB_CONNECTION, DB_URL | Koneksi aplikasi dan migrasi terpisah |
 | GEMINI_API_KEY, GEMINI_MODEL | Kredensial dan model yang telah diuji |
 | DEMO_MODE, WEATHER_MODE | Demo publik dipaksa aktif di deployment publik. Cuaca live atau fixture berlabel. |
-| TEST_DATABASE_URL | Database pengujian terisolasi tanpa akses ke data deployment |
+| DB_URL di lingkungan testing | Database pengujian terisolasi tanpa akses ke data deployment |
 
-Simpan rahasia di konfigurasi server dan hanya nama variabel di .env.example. Jangan mengekspos kunci melalui NEXT_PUBLIC_, log alat, PDF atau contoh payload. Gunakan cookie acak HttpOnly, Secure pada HTTPS dan SameSite=Lax. Periksa Origin untuk perubahan data. Batasi akses database ke backend dan gunakan peran runtime dengan hak minimum. Terapkan no-store untuk data sesi, PDF dan audit. Perlakukan catatan pengguna dan teks katalog sebagai data. Amankan ekspor CSV terhadap formula spreadsheet.
+Simpan rahasia di konfigurasi server dan hanya nama variabel di .env.example. Jangan mengekspos kunci melalui VITE_, log alat, PDF atau contoh payload. Gunakan cookie acak HttpOnly, Secure pada HTTPS dan SameSite=Lax. Periksa Origin untuk perubahan data. Batasi akses database ke backend dan gunakan peran runtime dengan hak minimum. Terapkan no-store untuk data sesi, PDF dan audit. Perlakukan catatan pengguna dan teks katalog sebagai data. Amankan ekspor CSV terhadap formula spreadsheet.
 
 Reset mengganti workspace aktif secara atomik. Periksa kembali workspace sebelum menyimpan hasil operasi lama. Usulan awal untuk demo adalah masa sesi 24 jam, satu misi aktif per sesi dan lima misi baru per sepuluh menit per sesi. Gunakan penghitung tersimpan bersama dan batas global sesuai kuota Gemini. Tampilkan waktu coba ulang jika kuota habis.
 
@@ -144,4 +144,4 @@ Reset mengganti workspace aktif secara atomik. Periksa kembali workspace sebelum
 | T9–T10 | Tolak eksekusi tanpa approval, tolak draf usang, klik ganda menghasilkan tiga PO senilai Rp2.006.000 dengan sisa Rp494.000 |
 | T11–T12 | Perbandingan pada 1023 dan 1024 px, PDF dan CSV cocok, penerimaan 12 L lalu 2 L serta pengulangan permintaan tanpa stok ganda |
 
-Pertahankan pemeriksaan Ralph `node --test "tests/*.test.mjs"` untuk pengujian lokal. Saat scaffold tersedia, tambahkan pemeriksaan tipe, lint, build, integrasi PostgreSQL dan Playwright setelah meninjau skrip proyek. Gunakan layanan tiruan untuk pengujian otomatis. Uji integrasi cuaca dan Gemini secara terpisah sebelum demo. Catat commit, versi dependensi dan konfigurasi nonrahasia yang dipakai untuk video serta deployment.
+Jalankan php artisan test, npm.cmd run typecheck dan npm.cmd run build. Gunakan layanan tiruan untuk pengujian otomatis dan PostgreSQL terisolasi untuk konkurensi.

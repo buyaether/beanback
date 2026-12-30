@@ -27,9 +27,9 @@ Berlaku untuk seluruh repositori. Gunakan bahasa Indonesia untuk komunikasi tim 
 
 ## Batas tanggung jawab
 
-- Gunakan satu repositori Next.js App Router, Node.js 26.x dan TypeScript strict. Frontend memakai Tailwind CSS v4. Backend memakai Route Handlers di src/app/api. Gunakan Supabase PostgreSQL melalui Drizzle ORM. Ikuti versi stabil yang dikunci dalam package-lock.json setelah scaffold tersedia.
-- Simpan aturan bisnis murni di src/domain, akses data di src/server/db, orkestrasi di src/server/agent dan adaptor eksternal di src/server/integrations. Pakai layanan server yang sama dari API dan Server Components. Hindari menduplikasi kalkulasi di UI.
-- Validasi input API dan argumen alat dengan Zod. Hitung ulang harga, jumlah, hak akses dan status di backend. Gunakan kontrak serta kode respons pada TECH.md bagian 5.
+- Gunakan Laravel 13, PHP 8.4, Eloquent, Inertia React, TypeScript strict, Tailwind CSS v4 dan Vite. SQLite untuk pengembangan lokal dan PostgreSQL untuk target operasional.
+- Simpan aturan bisnis murni di app/Domain, akses data di app/Models dan database/migrations, orkestrasi di app/Agent dan adaptor eksternal di app/Integrations. Pakai layanan server yang sama dari API dan controller Inertia. Hindari menduplikasi kalkulasi di UI.
+- Validasi input API dan argumen alat dengan Laravel Validator. Hitung ulang harga, jumlah, hak akses dan status di backend. Gunakan kontrak serta kode respons pada TECH.md bagian 5.
 - Pertahankan lima rute publik /, /inventory, /suppliers, /orders dan /pos. Gunakan panel untuk jejak, alasan per bahan dan pratinjau. Pertahankan label Data Simulasi, format rupiah id-ID, navigasi keyboard dan pesan kesalahan yang menyebut tindakan pemulihan.
 
 ## Aturan yang harus tetap benar
@@ -57,13 +57,15 @@ Berlaku untuk seluruh repositori. Gunakan bahasa Indonesia untuk komunikasi tim 
 
 ## Pengujian dan laporan hasil
 
-Periksa package.json dan lockfile sebelum menjalankan skrip. Saat panduan ini ditulis, repositori masih berisi dokumen perencanaan. T1 perlu menyediakan pengujian lokal tanpa jaringan. Perintah pemeriksaan dalam rencana Ralph adalah
+Periksa composer.json, package.json dan lockfile. Gunakan pemeriksaan lokal berikut.
 
 ```powershell
-node --test "tests/*.test.mjs"
+php artisan test
+npm.cmd run typecheck
+npm.cmd run build
 ```
 
-Setelah scaffold tersedia, jalankan skrip pemeriksaan tipe, lint dan build yang benar-benar terdaftar bila relevan. Gunakan layanan tiruan untuk Gemini, Open-Meteo dan pengiriman. Uji transaksi serentak pada PostgreSQL terisolasi. Pengujian browser menggunakan Playwright saat tersedia.
+Jalankan skrip pemeriksaan tipe, lint dan build yang benar-benar terdaftar bila relevan. Gunakan layanan tiruan untuk Gemini, Open-Meteo dan pengiriman. Uji transaksi serentak pada PostgreSQL terisolasi. Pengujian browser menggunakan Playwright saat tersedia.
 
 | Area yang berubah | Bukti minimum |
 |---|---|
