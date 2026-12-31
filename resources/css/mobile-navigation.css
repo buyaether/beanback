@@ -1,0 +1,90 @@
+@media (max-width: 1023px) {
+    body .top {
+        padding-inline: 16px;
+        height: 72px;
+    }
+    .top .hamburger.circle {
+        background: white;
+        border-color: #deded6;
+    }
+}
+
+/* Pertahankan sisi panel saat layar diputar atau dialog sedang ditutup. */
+body dialog[aria-label="Navigasi"]:has(nav.stack) {
+    margin: 0 auto 0 0;
+    width: min(360px, 88vw);
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0 24px 24px 0;
+    overscroll-behavior: contain;
+    background: var(--color-cream-paper);
+}
+dialog[aria-label="Navigasi"] > .pad {
+    min-height: 100%;
+    padding: max(18px, env(safe-area-inset-top)) 18px
+        max(22px, env(safe-area-inset-bottom));
+    gap: 22px;
+}
+dialog[aria-label="Navigasi"] nav.stack {
+    gap: 6px;
+}
+dialog[aria-label="Navigasi"] nav a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    min-height: 50px;
+    border-radius: 14px;
+    color: #403e39;
+    font-size: 15px;
+    line-height: 1.4;
+}
+dialog[aria-label="Navigasi"] nav a[aria-current] {
+    background: #1c1c1b;
+    color: white;
+}
+dialog[aria-label="Navigasi"] nav a::after {
+    position: static;
+    opacity: 1;
+    background: none;
+    width: 8px;
+    height: 8px;
+    border-top: 2px solid;
+    border-right: 2px solid;
+    border-radius: 0;
+    transform: none;
+    rotate: 45deg;
+    color: #aaa79e;
+}
+dialog[aria-label="Navigasi"] nav a[aria-current]::after {
+    color: var(--color-marigold);
+}
+dialog[aria-label="Navigasi"] .ruled {
+    margin-top: auto;
+    gap: 12px;
+}
+dialog[aria-label="Navigasi"] .ruled > * {
+    flex: 1;
+    text-align: center;
+    line-height: 44px;
+    padding-block: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    body dialog[aria-label="Navigasi"]:has(nav.stack) {
+        opacity: 1;
+        transform: translateX(-100%);
+        transition:
+            transform var(--bb-enter, 220ms)
+                var(--bb-slide, cubic-bezier(0.32, 0.72, 0, 1)),
+            display var(--bb-enter, 220ms) allow-discrete,
+            overlay var(--bb-enter, 220ms) allow-discrete;
+    }
+    body dialog[aria-label="Navigasi"]:has(nav.stack)[open] {
+        transform: none;
+        transition-duration: var(--bb-drawer, 500ms);
+        @starting-style {
+            transform: translateX(-100%);
+        }
+    }
+}
