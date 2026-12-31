@@ -36,6 +36,10 @@ Semua formulir tambah dan edit data memakai halaman ber-URL sendiri sesuai Lampi
 - Targetkan kontras teks biasa minimal 4,5:1 dan area sentuh 44 × 44 px. Sediakan fokus terlihat, label formulir, status berbentuk teks, pengumuman progres lewat aria-live dan pengembalian fokus setelah dialog ditutup.
 - Setiap layar data memiliki kondisi memuat, kosong, gagal dan berhasil. Tampilkan label Data Simulasi secara persisten. Estimasi desain dari PRD tetap 20 kondisi utama dan 6 halaman formulir pada 2 ukuran serta 5 panel pendukung.
 
+- Komponen Navbar dipakai bersama oleh Blade dan Inertia. Pada layar di bawah 1024 px, menu utama tersedia melalui Buka navigasi. Menu akun memuat Profil, Pengaturan khusus Owner dan Keluar. Logo mengarah ke Dashboard atau Kasir Mini untuk Kasir.
+- Gunakan `public/beanback.svg` untuk logo 40 × 40 px di header Blade dan React serta ikon tab. Kartu pemasok dan Order Slip memakai `SupplierArt` yang merujuk katalog yang sama. Ilustrasi menu mengikuti resep.
+- Gunakan variabel `--bb-*` di `resources/css/app.css` untuk respons tekan 100 ms, perubahan warna 160 ms, masuk 220 ms dan keluar 140 ms. Kelompok konten halaman masuk selama 250 ms dengan jeda antarkelompok 40 ms. Panel samping bergeser dari kanan selama 500 ms dan keluar selama 220 ms. Pengguna keyboard dan mode pengurangan gerak mendapat perubahan langsung. Jangan menunggu animasi selesai untuk mengembalikan fokus atau menjalankan transaksi. Uji melalui `e2e/motion.spec.ts`.
+
 ## 3. Batas modul dan aliran data
 
 | Direktori usulan | Tanggung jawab |

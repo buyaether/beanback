@@ -14,6 +14,12 @@ final class Operations
     {
         $db = $this->shop;
         $action = $r->input('action');
+        $user = $r->user();
+        if ($user) {
+            abort_if(!$user->enabled || $action === 'reset', 403);
+            abort_if($action === 'approve' && $user->role !== 'Owner', 403);
+            abort_if($user->role === 'Kasir' && $action !== 'sale', 403);
+        }
         $r->validate(['version' => 'required|uuid', 'action' => 'required|string', 'id' => 'sometimes|integer|min:0', 'item' => 'sometimes|integer|min:-1', 'mission' => 'nullable|uuid']);
 
         $key = $r->header('Idempotency-Key') ?: Shop::uuid();
@@ -92,6 +98,11 @@ final class Operations
                     $r->validate(['weatherMode' => 'nullable|in:live,fixture']);
                     $plan['weatherMode'] = $r->input('weatherMode') ?? ($action === 'revise' ? ($s['plan']['weatherMode'] ?? config('beanback.weather')) : config('beanback.weather'));
                     $plan['parent'] = $parent;
+                    if ($action === 'revise') {
+                        $r->validate(['targets'=>'sometimes|array|max:'.count($s['materials']),'targets.*'=>'nullable|integer|between:0,10000','preferred'=>'sometimes|array|max:'.count($s['materials']),'preferred.*'=>'nullable|integer|min:0|max:'.(count($s['suppliers'])-1)]);
+                        $plan['targets'] = Planner::targets($plan['note'], $s['materials'], $r->input('targets', []));
+                        $plan['preferred'] = $r->input('preferred', []);
+                    }
                     $new = true;
                     $event = 'Misi pengadaan · '.$plan['days'].' hari';
                     break;
@@ -145,12 +156,14 @@ final class Operations
                     Demo::check(abs(round($qty) - $qty) < 0.0000001, 'Gunakan jumlah bulat dalam mL, g atau pcs.');
                     $expiry = $r->expiry ?? Carbon::parse($r->roast)->addDays((int) $material['lifetime'])->toDateString();
                     Demo::check(! $r->roast || $expiry >= $r->roast, 'Batas pakai mendahului tanggal sangrai.');
-                    $this->batch($item, (int) round($qty), $expiry, $r->roast, 'manual');
+                    $r->validate(['origin'=>'nullable|integer|min:0|max:'.(count($s['suppliers'])-1)]);
+                    $origin = $r->filled('origin') ? $s['suppliers'][$r->origin][0] : null;
+                    $this->batch($item, (int) round($qty), $expiry, $r->roast, 'manual', $origin);
                     $event = 'Batch ditambahkan · '.$material['name'];
                     break;
                 case 'supplier':
-                    $r->validate(['name' => 'required|string|max:60', 'category' => 'nullable|string|max:50', 'city' => 'required|string|max:40', 'lead' => 'required|integer|between:0,30', 'shipping' => 'required|integer|between:0,999999']);
-                    $db->add('suppliers', $r->only('name', 'city', 'lead', 'shipping') + ['category' => $r->category ?? 'Umum', 'slot' => count($s['suppliers']), 'available' => true]);
+                    $r->validate(['contact'=>'nullable|string|max:60','district'=>'nullable|string|max:60','name' => 'required|string|max:60', 'category' => 'nullable|string|max:50', 'city' => 'required|string|max:40', 'lead' => 'required|integer|between:0,30', 'shipping' => 'required|integer|between:0,999999']);
+                    $db->add('suppliers', $r->only('name', 'contact', 'district', 'city', 'lead', 'shipping') + ['category' => $r->category ?? 'Umum', 'slot' => count($s['suppliers']), 'available' => true]);
                     $event = 'Pemasok ditambahkan';
                     break;
                 case 'catalogReset':
@@ -242,11 +255,11 @@ final class Operations
         return $ids;
     }
 
-    private function batch(int $item, int $qty, string $expiry, ?string $roast, string $ref): int
+    private function batch(int $item, int $qty, string $expiry, ?string $roast, string $ref, ?string $origin): int
     {
         $db = $this->shop;
         $code = ($ref === 'manual' ? 'BB-' : 'POB-').($db->table('inventory_batches')->count() + 1);
-        $id = $db->add('inventory_batches', compact('item', 'code', 'expiry', 'roast') + ['remaining' => $qty, 'received_at' => now()]);
+        $id = $db->add('inventory_batches', compact('origin','item', 'code', 'expiry', 'roast') + ['remaining' => $qty, 'received_at' => now()]);
         $db->add('stock_movements', ['batch_id' => $id, 'delta' => $qty, 'reference' => $ref]);
 
         return $id;
@@ -255,9 +268,9 @@ final class Operations
     private function receive(array $order, Request $r, string $key): string
     {
         $db = $this->shop;
-        $r->validate(['amounts' => 'required|array|list|size:'.count($order['lines']), 'amounts.*' => 'numeric|between:0,9999999', 'expiry' => 'required|date_format:Y-m-d', 'expiries' => 'sometimes|array', 'expiries.*' => 'nullable|date_format:Y-m-d']);
+        $r->validate(['amounts' => 'required|array|list|size:'.count($order['lines']), 'amounts.*' => 'numeric|between:0,9999999', 'condition_note'=>'nullable|string|max:300','expiry' => 'nullable|date_format:Y-m-d', 'expiries' => 'sometimes|array', 'expiries.*' => 'nullable|date_format:Y-m-d']);
         $received = [];
-        $receipt = $db->add('receipts', ['po' => $order['id'], 'request_key' => $key, 'received_at' => now()]);
+        $receipt = $db->add('receipts', ['condition_note'=>$r->condition_note,'po' => $order['id'], 'request_key' => $key, 'received_at' => now()]);
         foreach ($order['lines'] as $k => $l) {
             $q = (float) $r->amounts[$k];
             if (! $q) {
@@ -270,7 +283,9 @@ final class Operations
             $left = $incoming->ordered - $incoming->received - $delta;
             Demo::check($left >= 0, 'Jumlah melebihi sisa PO.');
             $db->table('incoming_batches')->where('id', $incoming->id)->increment('received', $delta);
-            $batch = $this->batch($l['i'], $delta, $r->expiries[$k] ?? $r->expiry, null, $order['code']);
+            $expiry = $r->expiries[$k] ?? $r->expiry;
+            Demo::check((bool) $expiry, 'Isi batas pakai setiap bahan yang diterima.');
+            $batch = $this->batch($l['i'], $delta, $expiry, null, $order['code'], $order['name']);
             $db->add('receipt_lines',['receipt_id' => $receipt, 'line' => $k, 'quantity' => $delta, 'batch_id' => $batch]);
             $received[] = $db->table('ingredients')->where('slot',$l['i'])->value('name').' +'.$q.' '.$l['unit'].' (sisa '.($left / $l['scale']).')';
         }

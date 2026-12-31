@@ -18,7 +18,16 @@ import {
     NotebookPen,
     CheckCheck,
 } from "lucide-react";
-import { Modal, Art, Lines, rp, number, type Page, type Plan } from "./ui";
+import {
+    Modal,
+    SupplierArt,
+    SelectionLine,
+    Lines,
+    rp,
+    number,
+    type Page,
+    type Plan,
+} from "./ui";
 
 const status: Record<string, string> = {
     pending: "Menunggu persetujuan",
@@ -64,8 +73,17 @@ function Timeline({ plan }: { plan: Plan }) {
         </div>
     );
 }
-export function Command({ data, act, items }: Page) {
+export function Command({ data, act, items, role }: Page) {
     const p = data.plan;
+    const previous = data.history.find((v) => v.id === p.parent);
+    const risk =
+        p.status === "blocked"
+            ? "Tinggi"
+            : p.status !== "pending"
+              ? "Belum dinilai"
+              : p.replans.length || p.total > p.budget * 0.9
+                ? "Sedang"
+                : "Rendah";
     const [goal, setGoal] = useState(p.goal),
         [days, setDays] = useState(p.days),
         [budget, setBudget] = useState(String(p.budget)),
@@ -95,9 +113,14 @@ export function Command({ data, act, items }: Page) {
         setTab(0);
         act("plan", { days, budget: Number(budget), goal, weatherMode }, () => {
             if (window.innerWidth < 900)
-                document
-                    .querySelector(".slip")
-                    ?.scrollIntoView({ behavior: "smooth" });
+                document.querySelector(".slip")?.scrollIntoView({
+                    behavior:
+                        matchMedia("(prefers-reduced-motion: no-preference)")
+                            .matches &&
+                        !document.documentElement.hasAttribute("data-keyboard")
+                            ? "smooth"
+                            : "instant",
+                });
         });
     }
     return (
@@ -183,9 +206,9 @@ export function Command({ data, act, items }: Page) {
                         <div className="label">Skenario cepat</div>
                         <div className="inline wrap">
                             {[
-                                ["Hemat", 2, 1500000],
+                                ["Mingguan", 7, 4200000],
                                 ["Stok rutin", 4, 2500000],
-                                ["Akhir pekan", 7, 5000000],
+                                ["Akhir pekan", 2, 1400000],
                             ].map(([name, d, b]) => (
                                 <button
                                     className="small"
@@ -240,7 +263,7 @@ export function Command({ data, act, items }: Page) {
                         <ReceiptText />
                         Order Slip
                     </h2>
-                    <span className="pill">
+                    <span className="pill" role="status">
                         <Clock3 />
                         {progress >= 0
                             ? "Memproses"
@@ -250,7 +273,7 @@ export function Command({ data, act, items }: Page) {
                     </span>
                 </div>
                 <div className="strip row">
-                    <span className="inline">
+                    <span className="inline" aria-live="polite">
                         <CloudRain />
                         {p.step} langkah selesai · {p.weather?.label ?? "Bogor"}
                         {saving > 0 ? " · 1 adaptasi MOQ" : ""}
@@ -272,319 +295,427 @@ export function Command({ data, act, items }: Page) {
                             </button>
                         ),
                     )}
+                    <SelectionLine active={tab} />
                 </div>
-                {progress >= 0 ? (
-                    <div className="stack" aria-live="polite">
-                        {steps.map((s, i) => (
-                            <div key={s} className="inline">
-                                {i < progress ? <Check /> : <Clock3 />}
-                                {s}
-                            </div>
-                        ))}
-                    </div>
-                ) : p.status === "failed" ? (
-                    <div className="stack">
-                        <div className="notice">
-                            Gemini gagal merespons. Draf belum diterbitkan.
-                        </div>
-                        <button onClick={() => act("retry", { mission: p.id })}>
-                            Coba Lagi
-                        </button>
-                        <Timeline plan={p} />
-                    </div>
-                ) : tab === 1 ? (
-                    <Timeline plan={p} />
-                ) : tab === 2 ? (
-                    <div className="stack">
-                        <h3>Aktivitas sesi demo</h3>
-                        {data.log.length ? (
-                            data.log.map(([time, event], i) => (
-                                <div className="row" key={i}>
-                                    <span>{event}</span>
-                                    <code>{time}</code>
+                <div className="slip-content" key={tab}>
+                    {progress >= 0 ? (
+                        <div className="stack progress-steps">
+                            {steps.map((s, i) => (
+                                <div
+                                    key={s}
+                                    className="inline"
+                                    data-done={i < progress}
+                                >
+                                    {i < progress ? <Check /> : <Clock3 />}
+                                    {s}
                                 </div>
-                            ))
-                        ) : (
-                            <p>
-                                Belum ada perubahan data. Draf tidak mengubah
-                                stok.
-                            </p>
-                        )}
-                    </div>
-                ) : (
-                    <>
-                        {(changed || p.status === "stale") && (
-                            <div className="notice">
-                                {p.change && <strong>{p.change}. </strong>}
-                                Jalankan misi kembali untuk memperbarui draf.
-                                Rincian di bawah berasal dari misi sebelumnya.
-                            </div>
-                        )}
-                        {p.weather?.source === "Tidak tersedia" && (
-                            <div className="notice">
-                                Prakiraan tidak tersedia. Perhitungan memakai
-                                koreksi cuaca 0%.
-                            </div>
-                        )}
-                        {p.agent === "Simulasi lokal" && (
-                            <p className="text-sm mb-4">
-                                Perencanaan lokal · Gemini tidak digunakan
-                            </p>
-                        )}
-                        {p.note && <p>Catatan revisi · {p.note}</p>}
-                        {p.missing.length > 0 && (
-                            <div className="notice">
-                                Pemasok tidak tersedia untuk{" "}
-                                {p.missing.join(", ")}. Periksa{" "}
-                                <Link href="/suppliers">katalog pemasok</Link>.
-                            </div>
-                        )}
-                        <div className="row label">
-                            {p.groups.length}{" "}
-                            {p.status === "approved" ? "PO" : "draf PO"} ·{" "}
-                            {p.days} hari<span>Total per pemasok</span>
+                            ))}
                         </div>
-                        {p.groups.map((g, index) => (
-                            <details
-                                className="supplier"
-                                key={g.name + g.lines[0].i}
+                    ) : p.status === "failed" ? (
+                        <div className="stack">
+                            <div className="notice">
+                                Gemini gagal merespons. Draf belum diterbitkan.
+                            </div>
+                            <button
+                                onClick={() => act("retry", { mission: p.id })}
                             >
-                                <summary>
-                                    <Art i={g.lines[0].i} />
-                                    <span className="grow">
-                                        <b>{g.name}</b>
+                                Coba Lagi
+                            </button>
+                            <Timeline plan={p} />
+                        </div>
+                    ) : tab === 1 ? (
+                        <Timeline plan={p} />
+                    ) : tab === 2 ? (
+                        <div className="stack">
+                            <h3>Aktivitas sesi demo</h3>
+                            {data.log.length ? (
+                                data.log.map(([time, event], i) => (
+                                    <div className="row" key={i}>
+                                        <span>{event}</span>
+                                        <code>{time}</code>
+                                    </div>
+                                ))
+                            ) : (
+                                <p>
+                                    Belum ada perubahan data. Draf tidak
+                                    mengubah stok.
+                                </p>
+                            )}
+                        </div>
+                    ) : (
+                        <>
+                            {(changed || p.status === "stale") && (
+                                <div className="notice">
+                                    {p.change && <strong>{p.change}. </strong>}
+                                    Jalankan misi kembali untuk memperbarui
+                                    draf. Rincian di bawah berasal dari misi
+                                    sebelumnya.
+                                </div>
+                            )}
+                            {p.weather?.source === "Tidak tersedia" && (
+                                <div className="notice">
+                                    Prakiraan tidak tersedia. Perhitungan
+                                    memakai koreksi cuaca 0%.
+                                </div>
+                            )}
+                            {p.agent === "Simulasi lokal" && (
+                                <p className="text-sm mb-4">
+                                    Perencanaan lokal · Gemini tidak digunakan
+                                </p>
+                            )}
+                            <div className="row wrap">
+                                <code>#RUN-{p.id.slice(0, 8)}</code>
+                                <span className="pill">Risiko · {risk}</span>
+                                <small>
+                                    {data.history.length} misi terakhir
+                                </small>
+                            </div>
+                            {p.note && (
+                                <>
+                                    <p>Catatan revisi · {p.note}</p>
+                                    {previous && (
+                                        <div className="ruled">
+                                            <b>
+                                                Perubahan dari{" "}
+                                                {rp(previous.total)}
+                                            </b>
+                                            {items.map((name, i) => {
+                                                const before =
+                                                    previous.groups
+                                                        .flatMap((g) => g.lines)
+                                                        .find((l) => l.i === i)
+                                                        ?.qty ?? 0;
+                                                const after =
+                                                    p.groups
+                                                        .flatMap((g) => g.lines)
+                                                        .find((l) => l.i === i)
+                                                        ?.qty ?? 0;
+                                                return before !== after ||
+                                                    p.targets?.[i] != null ? (
+                                                    <small key={i}>
+                                                        {name} · {before} →{" "}
+                                                        {after}{" "}
+                                                        {data.materials[i].unit}{" "}
+                                                        {p.targets?.[i] != null
+                                                            ? " · Target " +
+                                                              p.targets[i]
+                                                            : ""}
+                                                    </small>
+                                                ) : null;
+                                            })}
+                                        </div>
+                                    )}
+                                </>
+                            )}
+                            {p.missing.length > 0 && (
+                                <div className="notice">
+                                    {p.note
+                                        ? "Kebutuhan belum terpenuhi · "
+                                        : "Pemasok tidak tersedia untuk "}
+                                    {p.missing.join(", ")}. Periksa{" "}
+                                    <Link href="/suppliers">
+                                        katalog pemasok
+                                    </Link>
+                                    .
+                                </div>
+                            )}
+                            {p.groups.length > 0 && (
+                                <small>
+                                    Biaya keranjang terendah untuk pemasok yang
+                                    memenuhi tenggat dan batas pilihan. Ongkir
+                                    dihitung sekali per pemasok.
+                                </small>
+                            )}
+                            <div className="row label">
+                                {p.groups.length}{" "}
+                                {p.status === "approved" ? "PO" : "draf PO"} ·{" "}
+                                {p.days} hari<span>Total per pemasok</span>
+                            </div>
+                            {p.groups.map((g, index) => (
+                                <details
+                                    className="supplier"
+                                    open
+                                    key={g.supplier}
+                                >
+                                    <summary>
+                                        <SupplierArt
+                                            supplier={
+                                                data.suppliers[g.supplier]
+                                            }
+                                        />
+                                        <span className="grow">
+                                            <b>{g.name}</b>
+                                            <small>
+                                                Ongkir {rp(g.shipping)} ·{" "}
+                                                {g.lines.length} bahan
+                                            </small>
+                                        </span>
+                                        <code>{rp(g.total)}</code>
+                                        <ChevronDown />
+                                    </summary>
+                                    {g.lines.map((l) => (
+                                        <div className="slipLine" key={l.i}>
+                                            <div>
+                                                <b>{items[l.i]}</b>
+                                                <small>
+                                                    Perlu{" "}
+                                                    {number(p.needs[l.i].qty)}{" "}
+                                                    {l.unit} · MOQ {l.min} ·
+                                                    Kelipatan {l.pack}
+                                                </small>
+                                            </div>
+                                            <div>
+                                                <code>
+                                                    {l.qty} {l.unit} ×{" "}
+                                                    {rp(l.price)}
+                                                </code>
+                                                <small>
+                                                    {rp(l.qty * l.price)}
+                                                </small>
+                                            </div>
+                                        </div>
+                                    ))}
+                                    <div className="inline wrap">
+                                        <a
+                                            className="button"
+                                            href={`/missions/${p.id}/draft/${index}/pdf`}
+                                        >
+                                            Unduh draf PDF
+                                        </a>
+                                        <button onClick={() => setPopup("why")}>
+                                            Mengapa jumlah ini?
+                                        </button>
+                                    </div>
+                                </details>
+                            ))}
+                            {saving > 0 && milk && (
+                                <div className="notice inline">
+                                    <RotateCw />
+                                    <span>
+                                        <b>Hemat {rp(saving)} untuk susu</b>
                                         <small>
-                                            {g.lines
-                                                .map(
-                                                    (l) =>
-                                                        items[l.i] +
-                                                        " " +
-                                                        l.qty +
-                                                        " " +
-                                                        l.unit,
-                                                )
-                                                .join(" · ")}
+                                            {p.comparison?.extra ? (
+                                                <>
+                                                    Beli {milk.qty} L dan
+                                                    hindari surplus{" "}
+                                                    {p.comparison.extra} L
+                                                    senilai{" "}
+                                                    {rp(p.comparison.value)}.
+                                                </>
+                                            ) : (
+                                                <>
+                                                    Biaya lebih rendah dari{" "}
+                                                    {p.comparison?.supplier}.
+                                                </>
+                                            )}
                                         </small>
                                     </span>
-                                    <code>{rp(g.total)}</code>
-                                    <ChevronDown />
-                                </summary>
-                                <Lines group={g} items={items} />
-                                <div className="inline wrap">
-                                    <a
-                                        className="button"
-                                        href={`/missions/${p.id}/draft/${index}/pdf`}
+                                    <button
+                                        className="plain"
+                                        onClick={() => setPopup("why")}
                                     >
-                                        Unduh draf PDF
-                                    </a>
-                                    <button onClick={() => setPopup("why")}>
-                                        Mengapa jumlah ini?
+                                        Mengapa jumlah ini? <ArrowUpRight />
                                     </button>
                                 </div>
-                            </details>
-                        ))}
-                        {saving > 0 && milk && (
-                            <div className="notice inline">
-                                <RotateCw />
-                                <span>
-                                    <b>Hemat {rp(saving)} untuk susu</b>
-                                    <small>
-                                        {p.comparison?.extra ? (
-                                            <>
-                                                Beli {milk.qty} L dan hindari
-                                                surplus {p.comparison.extra} L
-                                                senilai {rp(p.comparison.value)}
-                                                .
-                                            </>
-                                        ) : (
-                                            <>
-                                                Biaya lebih rendah dari{" "}
-                                                {p.comparison?.supplier}.
-                                            </>
-                                        )}
-                                    </small>
-                                </span>
+                            )}
+                            <div className="totals stack">
+                                <div className="row">
+                                    Batas anggaran<code>{rp(p.budget)}</code>
+                                </div>
+                                <div className="row">
+                                    <b>Total pengadaan</b>
+                                    <code className="big">{rp(p.total)}</code>
+                                </div>
+                                <div className="row">
+                                    {p.budget >= p.total
+                                        ? "Sisa anggaran"
+                                        : "Kekurangan anggaran"}
+                                    <code>
+                                        {rp(Math.abs(p.budget - p.total))}
+                                    </code>
+                                </div>
+                            </div>
+                            {!saving && (
                                 <button
                                     className="plain"
                                     onClick={() => setPopup("why")}
                                 >
-                                    Mengapa jumlah ini? <ArrowUpRight />
+                                    <Info />
+                                    Mengapa jumlah ini?
                                 </button>
-                            </div>
-                        )}
-                        <div className="totals stack">
-                            <div className="row">
-                                Batas anggaran<code>{rp(p.budget)}</code>
-                            </div>
-                            <div className="row">
-                                <b>Total pengadaan</b>
-                                <code className="big">{rp(p.total)}</code>
-                            </div>
-                            <div className="row">
-                                {p.budget >= p.total
-                                    ? "Sisa anggaran"
-                                    : "Kekurangan anggaran"}
-                                <code>{rp(Math.abs(p.budget - p.total))}</code>
-                            </div>
-                        </div>
-                        {!saving && (
-                            <button
-                                className="plain"
-                                onClick={() => setPopup("why")}
-                            >
-                                <Info />
-                                Mengapa jumlah ini?
-                            </button>
-                        )}
-                        {pending ? (
-                            <div className="actions">
-                                <button
-                                    className="plain"
-                                    onClick={() => setPopup("reject")}
-                                >
-                                    Tolak Misi
-                                </button>
-                                <Link
-                                    className="button"
-                                    href="/missions/revise"
-                                >
-                                    <NotebookPen />
-                                    Revisi dengan Catatan
+                            )}
+                            {pending ? (
+                                <div className="actions">
+                                    <button
+                                        className="plain"
+                                        onClick={() => setPopup("reject")}
+                                    >
+                                        Tolak Misi
+                                    </button>
+                                    <Link
+                                        className="button"
+                                        href="/missions/revise"
+                                    >
+                                        <NotebookPen />
+                                        Revisi dengan Catatan
+                                    </Link>
+                                    {role === "Manager" ? (
+                                        <small>
+                                            Menunggu persetujuan Owner
+                                        </small>
+                                    ) : (
+                                        <button
+                                            className="approve"
+                                            onClick={() => setPopup("approve")}
+                                        >
+                                            <CheckCheck />
+                                            Setujui & Eksekusi
+                                        </button>
+                                    )}
+                                </div>
+                            ) : p.status === "approved" ? (
+                                <Link className="button dark" href="/orders">
+                                    Buka PO & Audit Log <ArrowRight />
                                 </Link>
-                                <button
-                                    className="approve"
-                                    onClick={() => setPopup("approve")}
-                                >
-                                    <CheckCheck />
-                                    Setujui & Eksekusi
-                                </button>
+                            ) : p.status === "blocked" ? (
+                                <p>
+                                    Periksa kekurangan atau anggaran. Sesuaikan
+                                    periode dan jalankan misi baru untuk
+                                    menghitung ulang tanpa batas revisi.
+                                </p>
+                            ) : null}
+                        </>
+                    )}
+                </div>
+            </article>
+            <Modal
+                open={popup === "trace"}
+                drawer
+                title="Jejak Agen"
+                close={close}
+            >
+                <Timeline plan={p} />
+            </Modal>
+            <Modal open={popup === "old"} title="Riwayat misi" close={close}>
+                {old && (
+                    <>
+                        <p>{old.goal}</p>
+                        <p>
+                            {old.days} hari · {status[old.status]} ·{" "}
+                            {rp(old.total)}
+                        </p>
+                        {old.groups.map((g, i) => (
+                            <div key={i} className="row">
+                                {g.name}
+                                <code>{rp(g.total)}</code>
                             </div>
-                        ) : p.status === "approved" ? (
-                            <Link className="button dark" href="/orders">
-                                Buka PO & Audit Log <ArrowRight />
-                            </Link>
-                        ) : p.status === "blocked" ? (
-                            <p>
-                                Sesuaikan periode, anggaran atau ketersediaan
-                                pemasok untuk melanjutkan.
-                            </p>
-                        ) : null}
+                        ))}
+                        <button
+                            onClick={() => {
+                                setGoal(old.goal);
+                                setBudget(String(old.budget));
+                                setDays(old.days);
+                                close();
+                            }}
+                        >
+                            Gunakan parameter
+                        </button>
                     </>
                 )}
-            </article>
-            {popup === "trace" && (
-                <Modal drawer title="Jejak Agen" close={close}>
-                    <Timeline plan={p} />
-                </Modal>
-            )}
-            {popup === "old" && old && (
-                <Modal title="Riwayat misi" close={close}>
-                    <p>{old.goal}</p>
-                    <p>
-                        {old.days} hari · {status[old.status]} · {rp(old.total)}
-                    </p>
-                    {old.groups.map((g, i) => (
-                        <div key={i} className="row">
-                            {g.name}
-                            <code>{rp(g.total)}</code>
-                        </div>
-                    ))}
-                    <button
-                        onClick={() => {
-                            setGoal(old.goal);
-                            setBudget(String(old.budget));
-                            setDays(old.days);
-                            close();
-                        }}
-                    >
-                        Gunakan parameter
-                    </button>
-                </Modal>
-            )}
-            {popup === "why" && (
-                <Modal drawer title="Mengapa jumlah ini?" close={close}>
-                    <p>
-                        Proyeksi {p.days} hari · {p.period}. Perhitungan memakai
-                        FIFO, batas pakai dan tanggal tiba. Biaya per opsi
-                        termasuk ongkir terpisah. Untuk keranjang, ongkir
-                        dihitung satu kali per pemasok.
-                    </p>
-                    {p.analysis.map((a, i) => (
-                        <section className="ruled stack" key={i}>
-                            <h3>{items[i]}</h3>
-                            {p.needs?.[i] && (
-                                <p>Kurang mulai {p.needs[i].first}</p>
-                            )}
-                            {p.groups
-                                .filter((g) => g.lines.some((l) => l.i === i))
-                                .map((g) => (
-                                    <p key={g.name}>
-                                        Pilihan · {g.name} untuk total keranjang
-                                        terendah yang memenuhi tenggat dan
-                                        minimum pesanan.
-                                    </p>
+            </Modal>
+            <Modal
+                open={popup === "why"}
+                drawer
+                title="Mengapa jumlah ini?"
+                close={close}
+            >
+                {popup === "why" && (
+                    <>
+                        <p>
+                            Proyeksi {p.days} hari · {p.period}. Perhitungan
+                            memakai FIFO, batas pakai dan tanggal tiba. Biaya
+                            per opsi termasuk ongkir terpisah. Untuk keranjang,
+                            ongkir dihitung satu kali per pemasok.
+                        </p>
+                        {p.analysis.map((a, i) => (
+                            <section className="ruled stack" key={i}>
+                                <h3>{items[i]}</h3>
+                                {p.needs?.[i] && (
+                                    <p>Kurang mulai {p.needs[i].first}</p>
+                                )}
+                                {p.groups
+                                    .filter((g) =>
+                                        g.lines.some((l) => l.i === i),
+                                    )
+                                    .map((g) => (
+                                        <p key={g.name}>
+                                            Pilihan · {g.name} untuk total
+                                            keranjang terendah yang memenuhi
+                                            tenggat dan minimum pesanan.
+                                        </p>
+                                    ))}
+                                {a.map((v, j) => (
+                                    <div className="row" key={j}>
+                                        {
+                                            [
+                                                "Permintaan dasar",
+                                                "Tambahan karena hujan",
+                                                "Stok terpakai",
+                                                "Kiriman terpakai",
+                                                "Kebutuhan bersih",
+                                            ][j]
+                                        }
+                                        <code>
+                                            {number(v)} {data.materials[i].unit}
+                                        </code>
+                                    </div>
                                 ))}
-                            {a.map((v, j) => (
-                                <div className="row" key={j}>
-                                    {
-                                        [
-                                            "Permintaan dasar",
-                                            "Tambahan karena hujan",
-                                            "Stok terpakai",
-                                            "Kiriman terpakai",
-                                            "Kebutuhan bersih",
-                                        ][j]
-                                    }
-                                    <code>
-                                        {number(v)} {data.materials[i].unit}
-                                    </code>
-                                </div>
-                            ))}
-                            {p.groups
-                                .flatMap((g) => g.lines)
-                                .find((l) => l.i === i)
-                                ?.options.map((o, k) => (
-                                    <p key={k}>
-                                        {o.name} · {rp(o.price)}/
-                                        {data.materials[i].unit} · MOQ {o.min} ·
-                                        kelipatan {o.pack} · {o.qty}{" "}
-                                        {data.materials[i].unit} · {rp(o.cost)}
-                                    </p>
-                                ))}
-                        </section>
-                    ))}
-                </Modal>
-            )}
+                                {p.groups
+                                    .flatMap((g) => g.lines)
+                                    .find((l) => l.i === i)
+                                    ?.options.map((o, k) => (
+                                        <p key={k}>
+                                            {o.name} · {rp(o.price)}/
+                                            {data.materials[i].unit} · MOQ{" "}
+                                            {o.min} · kelipatan {o.pack} ·{" "}
+                                            {o.qty} {data.materials[i].unit} ·{" "}
+                                            {rp(o.cost)}
+                                        </p>
+                                    ))}
+                            </section>
+                        ))}
+                    </>
+                )}
+            </Modal>
 
-            {["approve", "reject"].includes(popup) && (
-                <Modal
-                    title={
-                        popup === "approve"
-                            ? "Terbitkan " + p.groups.length + " PO?"
-                            : "Tolak misi ini?"
-                    }
-                    close={close}
-                >
-                    <p>
+            <Modal
+                open={["approve", "reject"].includes(popup)}
+                title={
+                    popup === "approve"
+                        ? "Terbitkan " + p.groups.length + " PO?"
+                        : "Tolak misi ini?"
+                }
+                close={close}
+            >
+                <p>
+                    {popup === "approve"
+                        ? "Total " +
+                          rp(p.total) +
+                          " termasuk ongkir. Pesan hanya dicatat dalam simulasi."
+                        : "Draf ini akan ditutup tanpa menerbitkan PO."}
+                </p>
+                <div className="row">
+                    <button onClick={close}>Batal</button>
+                    <button
+                        className={popup === "approve" ? "approve" : "dark"}
+                        onClick={() => act(popup, { mission: p.id }, close)}
+                    >
                         {popup === "approve"
-                            ? "Total " +
-                              rp(p.total) +
-                              " termasuk ongkir. Pesan hanya dicatat dalam simulasi."
-                            : "Draf ini akan ditutup tanpa menerbitkan PO."}
-                    </p>
-                    <div className="row">
-                        <button onClick={close}>Batal</button>
-                        <button
-                            className={popup === "approve" ? "approve" : "dark"}
-                            onClick={() => act(popup, { mission: p.id }, close)}
-                        >
-                            {popup === "approve"
-                                ? "Setujui & Eksekusi"
-                                : "Tolak Misi"}
-                        </button>
-                    </div>
-                </Modal>
-            )}
+                            ? "Setujui & Eksekusi"
+                            : "Tolak Misi"}
+                    </button>
+                </div>
+            </Modal>
         </div>
     );
 }

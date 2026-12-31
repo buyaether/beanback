@@ -33,7 +33,7 @@ export function EntryPage({
     serverError: string;
     save: (
         action: string,
-        fields: Record<string, string | number | number[]>,
+        fields: Record<string, string | number | number[] | (string | null)[]>,
     ) => void;
 }) {
     const { form, id, item } = entry;
@@ -80,6 +80,7 @@ export function EntryPage({
                 el instanceof HTMLSelectElement
             ))
                 continue;
+            if (!el.value.trim() && el.hasAttribute("data-optional")) continue;
             if (!el.value.trim()) invalid[el.name] = "Kolom ini wajib diisi.";
             else if (!el.validity.valid)
                 invalid[el.name] =
@@ -98,6 +99,10 @@ export function EntryPage({
         const amounts = order?.lines.map((_, i) => Number(values[i]));
         if (amounts?.every((q) => q === 0))
             invalid["0"] = "Isi setidaknya satu jumlah yang diterima.";
+        amounts?.forEach((n, i) => {
+            if (n && !values["expiry" + i])
+                invalid["expiry" + i] = "Isi batas pakai bahan ini.";
+        });
         setErrors(invalid);
         if (Object.keys(invalid).length) {
             (
@@ -108,7 +113,21 @@ export function EntryPage({
             return;
         }
         if (order && amounts)
-            save("receive", { id: id!, amounts, expiry: values.expiry });
+            save("receive", {
+                id: id!,
+                amounts,
+                expiries: amounts.map((_, i) => values["expiry" + i] || null),
+                condition_note: values.condition_note,
+            });
+        else if (form === "revise")
+            save("revise", {
+                goal: values.goal,
+                note: values.note,
+                days: values.days,
+                budget: values.budget,
+                targets: items.map((_, i) => values["target" + i] || null),
+                preferred: items.map((_, i) => values["preferred" + i] || null),
+            });
         else if (supplier)
             save("catalog", { ...values, id: id!, item: selected });
         else
@@ -184,15 +203,39 @@ export function EntryPage({
                                 1,
                                 "text",
                             )}
-                            {field(
-                                "category",
-                                "Kategori",
-                                "Umum",
-                                50,
-                                1,
-                                "text",
-                            )}
+                            <label>
+                                Kategori
+                                <select name="category">
+                                    {[
+                                        "Umum",
+                                        "Susu",
+                                        "Kopi",
+                                        "Bakery",
+                                        "Sirup",
+                                        "Kemasan",
+                                    ].map((name) => (
+                                        <option key={name}>{name}</option>
+                                    ))}
+                                </select>
+                            </label>
                             {field("city", "Kota", undefined, 40, 1, "text")}
+                            <label>
+                                Kecamatan
+                                <input
+                                    data-optional
+                                    name="district"
+                                    maxLength={60}
+                                />
+                            </label>
+                            <label>
+                                WhatsApp / Telegram simulasi
+                                <input
+                                    data-optional
+                                    name="contact"
+                                    maxLength={60}
+                                    placeholder="@contoh_pemasok"
+                                />
+                            </label>
                         </div>
                         <h3 className="ruled">Pengiriman</h3>
                         <div className="entry-grid">
@@ -260,6 +303,19 @@ export function EntryPage({
                         {field("warning", "Hampir basi (hari)", 1, 365, 0)}
                         {field("lifetime", "Umur simpan (hari)", 7, 3650)}
                     </div>
+                )}
+                {form === "batch" && (
+                    <label>
+                        Pemasok asal
+                        <select name="origin" data-optional>
+                            <option value="">Tidak diketahui</option>
+                            {data.suppliers.map(([name], i) => (
+                                <option key={i} value={i}>
+                                    {name}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
                 )}
                 {form === "batch" && (
                     <label className="inline">
@@ -342,25 +398,83 @@ export function EntryPage({
                                         "number",
                                         l.unit === "pcs" ? 1 : 0.001,
                                     )}
+                                    <label>
+                                        Batas pakai {items[l.i]}
+                                        <input
+                                            type="date"
+                                            data-optional
+                                            name={"expiry" + i}
+                                        />
+                                        {feedback("expiry" + i)}
+                                    </label>
                                 </div>
                             ))}
                         </div>
-                        {field(
-                            "expiry",
-                            "Batas pakai kiriman ini",
-                            undefined,
-                            0,
-                            0,
-                            "date",
-                        )}
-                        <p>
-                            Untuk tanggal berbeda, catat satu bahan dahulu dan
-                            isi 0 pada bahan lainnya.
-                        </p>
+                        <label>
+                            Catatan kondisi barang (opsional)
+                            <textarea
+                                name="condition_note"
+                                data-optional
+                                maxLength={300}
+                            />
+                        </label>
                     </>
                 )}
                 {form === "revise" && (
                     <>
+                        <label>
+                            Target per bahan
+                            <small>
+                                Kosongkan untuk perhitungan otomatis. Isi 0
+                                untuk mengecualikan bahan. Kekurangan memblokir
+                                persetujuan. Format catatan yang dikenali per
+                                baris “Kurangi Butter Croissant menjadi 18 pcs”.
+                                Gunakan kolom target untuk instruksi lain.
+                            </small>
+                        </label>
+                        {items.map(
+                            (name, i) =>
+                                data.plan.needs[i] && (
+                                    <div key={i} className="entry-grid">
+                                        <label>
+                                            {name} ({unit(i)})
+                                            <input
+                                                type="number"
+                                                min={0}
+                                                max={10000}
+                                                name={"target" + i}
+                                                data-optional
+                                                placeholder="Otomatis"
+                                            />
+                                        </label>
+                                        <label>
+                                            Pemasok
+                                            <select
+                                                name={"preferred" + i}
+                                                data-optional
+                                            >
+                                                <option value="">
+                                                    Otomatis
+                                                </option>
+                                                {data.suppliers.map(
+                                                    (s, k) =>
+                                                        s[4].some(
+                                                            (row) =>
+                                                                row[0] === i,
+                                                        ) && (
+                                                            <option
+                                                                key={k}
+                                                                value={k}
+                                                            >
+                                                                {s[0]}
+                                                            </option>
+                                                        ),
+                                                )}
+                                            </select>
+                                        </label>
+                                    </div>
+                                ),
+                        )}
                         <label>
                             Tujuan misi
                             <textarea

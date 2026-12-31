@@ -30,6 +30,57 @@ class WorkflowTest extends TestCase
         return $this->postJson('/api/'.$url, $payload + ['version' => $this->db->workspace()->value('version')], ['Idempotency-Key' => $key ?? Shop::uuid()]);
     }
 
+    public function test_revision_keeps_forecast_and_blocks_uncovered_quantity(): void
+    {
+        $id = $this->db->plan()['id'];
+        $next = $this->send("missions/$id/decision", ['decision'=>'REVISE','note'=>'Kurangi Butter Croissant menjadi 18 pcs.'])->assertOk()->json('mission');
+        for ($i=0; $i<6; $i++) {
+            $this->send("missions/$next/step")->assertOk();
+        }
+        $plan = $this->db->plan();
+        $this->assertSame(18, $plan['targets'][3]);
+        $this->assertSame(18, collect($plan['groups'])->pluck('lines')->flatten(1)->firstWhere('i',3)['qty']);
+        $this->assertGreaterThan(18,$plan['needs'][3]['qty']);
+        $this->assertSame('blocked',$plan['status']);
+        $this->send("missions/$next/decision",['decision'=>'APPROVE'])->assertUnprocessable();
+    }
+
+    public function test_supplier_preference_obeys_moq_and_zero_excludes_item(): void
+    {
+        $id = $this->db->plan()['id'];
+        $next = $this->send("missions/$id/decision", [
+            'decision'=>'REVISE', 'note'=>'Pilih pemasok grosir', 'preferred'=>[0], 'targets'=>[null,0],
+        ])->assertOk()->json('mission');
+        for ($i=0; $i<6; $i++) {
+            $this->send("missions/$next/step")->assertOk();
+        }
+        $plan = $this->db->plan();
+        $lines = collect($plan['groups'])->pluck('lines')->flatten(1);
+        $this->assertSame(24,$lines->firstWhere('i',0)['qty']);
+        $this->assertNull($lines->firstWhere('i',1));
+        $this->assertSame('blocked',$plan['status']);
+    }
+
+    public function test_preview_does_not_consume_stock(): void
+    {
+        $cart=[1,0,0,0,0,0,0,0];
+        $this->getJson('/api/sales/preview?'.http_build_query(compact('cart')))->assertOk()->assertJsonPath('lines.0.take',250)->assertJsonPath('lines.0.code','FM-04');
+        $this->assertSame(6000,$this->db->table('inventory_batches')->where('code','FM-04')->value('remaining'));
+        $this->send('sales', compact('cart'))->assertOk();
+        $this->assertSame(5750,$this->db->table('inventory_batches')->where('code','FM-04')->value('remaining'));
+    }
+
+    public function test_receipt_dates_origin_and_note(): void
+    {
+        $po = $this->send('missions/'.$this->db->plan()['id'].'/decision', ['decision'=>'APPROVE'])->assertOk()->json('orders.0');
+        $dates=['2031-01-03','2031-02-04'];
+        $this->send("orders/$po/receipts",['amounts'=>[1,2],'expiries'=>[$dates[0],null]])->assertUnprocessable();
+        $this->assertSame(0,$this->db->table('receipts')->count());
+        $this->send("orders/$po/receipts",['amounts'=>[1,2],'expiries'=>$dates,'condition_note'=>'Segel utuh'])->assertOk();
+        $this->assertSame($dates,$this->db->table('inventory_batches')->where('origin','Dairy Lokal B')->orderBy('id')->pluck('expiry')->all());
+        $this->assertSame(['Segel utuh'],$this->db->orders()[0]['notes']);
+    }
+
     private function mission(int $budget = 2500000): array
     {
         $id = $this->send('missions', ['goal' => 'Stok aman', 'days' => 4, 'budget' => $budget])->assertOk()->json('mission');

@@ -8,7 +8,7 @@
 | Item | Keterangan |
 |---|---|
 | Nama Produk | BeanBack |
-| Versi Dokumen | 0.3 |
+| Versi Dokumen | 0.4 |
 | Tanggal | 30 Desember 2026 |
 | Status Dokumen | Draf untuk tinjauan tim |
 | Penyusun | Belum ditetapkan |
@@ -61,13 +61,13 @@ Keberhasilan MVP diukur dari satu siklus penjualan sampai penerimaan barang yang
 ### In Scope
 
 - Demo publik satu lokasi dengan sesi terisolasi, data sintetis dan Reset Demo.
-- Lima halaman beserta tujuh kelompok kebutuhan fungsional pada bagian 10.
+- Lima halaman operasional, dashboard serta akses akun dan tim sesuai tambahan versi 0.4.
 - Proyeksi harian, perencanaan ulang, penjelasan per bahan dan persetujuan manusia.
 - PDF per pemasok, simulasi pesan, penerimaan parsial atau penuh dan ekspor audit CSV.
 
 ### Out of Scope
 
-- Login, pengaturan akun, pemisahan hak akses staf dan pengelolaan beberapa cabang.
+- Pengelolaan beberapa cabang.
 - POS lengkap dengan pajak, QRIS, pengelolaan meja atau split bill.
 - Pengiriman pesanan ke pemasok nyata dalam demo publik. Impor CSV belum menjadi syarat kelulusan MVP.
 
@@ -367,7 +367,7 @@ Gunakan horizon empat hari dan anggaran Rp2.500.000. Untuk menguji kalkulator se
 
 ### Estimasi halaman dan frame Figma
 
-**5 halaman utama, 20 kondisi tampilan utama, 6 rute formulir dan 5 panel pendukung.**
+**Enam halaman utama termasuk dashboard, enam formulir operasional, tujuh halaman akun dan tim serta lima panel pendukung.**
 
 | Halaman | Rute | Kondisi tampilan yang perlu digambar | Frame per ukuran |
 |---|---|---|---:|
@@ -408,3 +408,20 @@ Menurut ringkasan, registrasi ditutup 4 Januari 2027, pengumpulan dan pembekuan 
 
 - Siapkan proposal teknis PDF, poster 4:5 dengan QR, surat orisinalitas, repositori publik beserta README, aplikasi live dan video satu pengambilan 90–180 detik minimal 720p.
 - Pastikan versi video, repositori dan deployment sama. Deklarasikan alat AI yang digunakan di surat orisinalitas dan pitch deck.
+
+## Tambahan versi 0.4 — Dashboard dan dua mode akses
+
+Ketentuan ini memperluas cakupan demo sebelumnya. Command Center tetap di / dan lima rute operasional tetap dapat dicoba secara anonim.
+
+| ID | Prioritas | Kriteria penerimaan |
+|---|---|---|
+| FR-DASH-01 | P0 | /dashboard menampilkan penjualan hari ini dalam WIB, grafik 7 atau 30 hari termasuk hari ini dan hari kosong, tiga menu terlaris, stok layak pada atau di bawah ambang, batch hampir basi, jumlah PO aktif, total PO resmi dan lima aktivitas terakhir. Sisa PO parsial masih aktif. |
+| FR-DASH-02 | P0 | Tampilkan cuaca dari misi terakhir, koreksi kebutuhan susu, saran berdasarkan status misi dan tautan ke Command Center. Potensi hemat susu hanya dari perbandingan draf yang menunggu tinjauan. Angka ini bukan penghematan aktual. |
+| FR-AUTH-01 | P0 | Coba Demo Tanpa Login dari /login membuka /dashboard. Data sintetis terpisah per sesi. Reset hanya tersedia pada demo. Masuk atau mendaftar tidak memindahkan data demo. |
+| FR-AUTH-02 | P1 | /register membuat Owner untuk satu toko. /login membuka data toko yang sama setelah keluar dan masuk kembali. Akun baru memakai data simulasi awal yang dapat diubah. Keluar mengakhiri sesi. |
+| FR-AUTH-03 | P1 | Server memeriksa peran untuk halaman, API, PDF dan ekspor. Owner mengelola toko dan menyetujui PO. Manager mengelola operasional termasuk revisi dan penerimaan, tanpa persetujuan pembelian atau pengaturan tim. Kasir hanya melihat POS, ketersediaan, riwayat kasir dan profil serta mencatat penjualan. |
+| FR-SET-01 | P1 | /profile mengubah nama sendiri. Owner mengubah nama toko di /settings. Data antar toko terisolasi. |
+| FR-AUTH-04 | P2 | /forgot-password mengirim tautan melalui layanan email yang dikonfigurasi. /reset-password/{token} memvalidasi tautan dan konfirmasi kata sandi. Tautan tidak boleh dipakai ulang. |
+| FR-TEAM-01 | P2 | Owner membuat Manager atau Kasir di /team/create dengan email unik dan kata sandi awal. Owner mengaktifkan atau menonaktifkan anggota tokonya di /settings. Anggota nonaktif ditolak pada permintaan berikutnya. |
+
+Formulir menggunakan URL terpisah. Tidak ada transaksi pembelian, pengiriman nyata atau persetujuan otomatis yang dipicu dashboard. Multi-cabang tetap di luar cakupan.

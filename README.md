@@ -17,6 +17,14 @@ Laravel menyimpan stok, penjualan, katalog, hasil tiap langkah misi, persetujuan
 5. Hanya persetujuan manusia pada draf aktif yang membuat PO, barang masuk dan outbox. Outbox demo tidak menghubungi pemasok sungguhan. Penerimaan mencatat jumlah aktual dan batas pakai. Untuk kiriman bertahap, masukkan jumlah parsial atau nol untuk item yang belum tiba.
 6. Di Stok & Batch, pilih tambah batch dan opsi bahan baru untuk mengisi satuan, ambang serta umur simpan. Bahan tambahan dapat masuk katalog. Delapan menu demo tetap memakai resep awal.
 
+## Revisi dan operasional
+
+- Di halaman revisi, isi target bulat per bahan atau gunakan satu perintah per baris seperti `Kurangi Butter Croissant menjadi 18 pcs`. Target dan pemasok opsional dikirim sebagai `targets` dan `preferred`, diindeks menurut slot bahan. Kosong berarti otomatis. Target nol mengecualikan bahan. Kebutuhan bersih tetap berasal dari proyeksi. MOQ dan kelipatan tetap berlaku. Jika masih kurang, persetujuan diblokir. Mulai misi baru untuk menghapus batas revisi.
+- Risiko tinggi berarti draf terblokir. Risiko sedang menandai perencanaan ulang atau penggunaan lebih dari 90% anggaran. Indikator ini hanya membantu peninjauan.
+- Kasir memakai `GET /api/sales/preview` dengan delapan kuantitas `cart[]` sesuai urutan menu. Hasil hanya estimasi. Transaksi mengunci batch dan menghitung ulang FIFO. Tab Promo menyoroti paket yang menggunakan bahan hampir basi.
+- Penerimaan menerima `expiries` sesuai urutan baris, dengan `expiry` sebagai cadangan untuk klien lama dan `condition_note` opsional. Isi tanggal setiap bahan yang datang. Pemasok asal berasal dari PO atau pilihan pemasok pada batch manual. Kode batch tetap otomatis sesuai PRD.
+- Ketepatan pemasok dihitung dari PO yang lengkap dan tanggal penerimaan terakhir dalam WIB dibandingkan ETA. Nilai PO aktif menjumlahkan nilai penuh PO yang belum selesai, termasuk PO parsial. Gunakan hanya kontak sintetis.
+
 ## Menjalankan salinan baru
 
 Gunakan PHP 8.4 dengan pdo_sqlite, Composer 2, Node 26 dan npm 11. Jalankan dari folder yang memuat artisan. Buat kunci hanya sekali untuk instalasi baru.
@@ -55,3 +63,9 @@ Jangan publikasikan .env. Gunakan WEATHER_MODE=fixture atau live. Untuk Gemini, 
 Gunakan database kosong khusus tes bernama beanback_test pada PostgreSQL lokal. Atur APP_ENV=testing, DB_CONNECTION=pgsql, DB_DATABASE=beanback_test, kredensial koneksi tes dan pdo_pgsql. Jalankan migrasi di database tes terlebih dahulu. Jalankan php tests/Concurrency.php untuk dua proses kasir dan dua persetujuan bersamaan. Skrip hanya berjalan pada database tes ini. Jangan arahkan PHPUnit ke database aplikasi karena RefreshDatabase membuat ulang tabel.
 
 Lihat [PRD](md/PRD_BeanBack.md), [alur](md/FLOW.md) dan [arsitektur](md/TECH.md).
+
+## Dashboard dan akun
+
+Jalankan migrasi dengan `php artisan migrate` dan bangun aset dengan `npm run build`. Buka /login untuk mencoba demo atau mendaftar sebagai Owner. /dashboard membaca transaksi toko dalam WIB. Akun baru memakai data awal sintetis dan menyimpan perubahan lintas sesi. Demo anonim hanya terikat sesi. Owner menambahkan staf melalui /settings. Setiap anggota memiliki email unik dan satu toko.
+
+Untuk pemulihan kata sandi, atur APP_URL ke alamat aplikasi yang benar serta MAIL_MAILER dan pengirim sesuai penyedia email. Pengiriman melalui log dan array dinonaktifkan di luar tes agar tautan pemulihan tidak masuk log. Jalankan tes notifikasi tiruan dengan php artisan test --filter=AccountTest.

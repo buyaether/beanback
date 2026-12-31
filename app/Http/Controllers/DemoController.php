@@ -32,12 +32,26 @@ class DemoController extends Controller
             return redirect('/');
         }
 
+        $role = $request->user()?->role;
+        if ($role === 'Kasir') {
+            $data = array_intersect_key($data, array_flip(['version','materials','batches','recent','items','menu']));
+            $data['plan'] = [];
+            $data['log'] = [['','Pesanan kasir dicatat']];
+        }
         return Inertia::render('Workspace', [
+            'role' => $role,
             'path' => $request->route('section'), 'data' => $data,
             'entry' => $form ? compact('form', 'id', 'item') : null,
             'items' => $data['items'], 'menu' => $data['menu'],
             'today' => today('Asia/Jakarta')->toDateString(),
         ]);
+    }
+
+    public function preview(Request $request)
+    {
+        $values = $request->validate(['cart'=>'required|array|list|size:8','cart.*'=>'integer|between:0,100']);
+
+        return response()->json(Shop::active()->allocation($values['cart']))->header('Cache-Control','private, no-store');
     }
 
     public function update(Request $r)

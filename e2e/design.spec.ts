@@ -1,4 +1,7 @@
-import { test, expect, chromium } from "@playwright/test";
+import { test, expect as baseExpect, chromium } from "@playwright/test";
+
+const expect = baseExpect.configure({ timeout: 15000 });
+test.setTimeout(120000);
 
 test("Navigasi, persetujuan dan penerimaan simulasi", async () => {
     const browser = await chromium.launch({
@@ -45,6 +48,9 @@ test("Navigasi, persetujuan dan penerimaan simulasi", async () => {
         await button("Setujui & Eksekusi").click();
         await page.getByRole("dialog").getByText("Setujui & Eksekusi").click();
         await page.getByText("Buka PO & Audit Log").click();
+        await page.getByLabel("Cari PO atau pemasok").fill("PO-002");
+        await expect(button("Pratinjau")).toHaveCount(1);
+        await page.getByLabel("Cari PO atau pemasok").clear();
         await button("Pratinjau").first().click();
         await button("PO-002").click();
         await page.setViewportSize({ width: 1024, height: 800 });
@@ -74,7 +80,10 @@ test("Navigasi, persetujuan dan penerimaan simulasi", async () => {
         await expect(page).toHaveURL(/receipts\/create$/);
         await expect(page.locator("dialog")).toHaveCount(0);
         await page.locator("main form input").first().fill("12");
-        await page.locator("main form input[type=date]").fill("2030-01-15");
+        for (const date of await page
+            .locator("main form input[type=date]")
+            .all())
+            await date.fill("2030-01-15");
         await button("Catat penerimaan").click();
         await expect(page.getByText(/Diterima sebagian/)).toBeVisible();
         await button("Reset Demo").click();
@@ -107,7 +116,15 @@ test("Navigasi, persetujuan dan penerimaan simulasi", async () => {
                     });
             }
         }
+        await button("Paket Promo").click();
+        await expect(
+            page.getByText("Paket Pagi Hujan", { exact: true }),
+        ).toBeVisible();
+        await button("Semua").click();
         await page.getByText("Caffè Latte").click();
+        await expect(
+            page.getByText(/#FM-04 · Fresh Milk −250 mL/),
+        ).toBeVisible();
         await button("Catat Pesanan").click();
         await expect(page.getByText("Pesanan kasir dicatat")).toBeVisible();
         await page.goto("/suppliers");

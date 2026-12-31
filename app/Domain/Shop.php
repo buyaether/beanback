@@ -28,7 +28,8 @@ final class Shop
 
     public static function active(bool $create = false): self
     {
-        $owner = hash('sha256', session()->getId());
+        $user = auth()->user();
+        $owner = hash('sha256', $user ? 'store:'.($user->owner_id ?? $user->id) : session()->getId());
         $id = DB::table('workspaces')->where('owner', $owner)->value('id');
         if (! $id && $create) {
             $id = DB::transaction(function () use ($owner) {
@@ -125,7 +126,17 @@ final class Shop
         if ($historical) {
             return;
         }
-        $demand = [];
+        $allocation = $this->allocation($cart, true);
+        Demo::check(!$allocation['missing'], 'Stok '.implode(', ', $allocation['missing']).' tidak cukup. Transaksi dibatalkan.');
+        foreach ($allocation['lines'] as $line) {
+            $this->table('inventory_batches')->where('id', $line['id'])->decrement('remaining', $line['take']);
+            $this->add('stock_movements', ['batch_id'=>$line['id'], 'delta'=>-$line['take'], 'reference'=>"sale/$sale"]);
+        }
+    }
+
+    public function allocation(array $cart, bool $lock = false): array
+    {
+        $lines = $missing = $demand = [];
         foreach ($this->table('recipes')->get() as $row) {
             $demand[$row->item] = ($demand[$row->item] ?? 0) + $row->quantity * ($cart[$row->menu] ?? 0);
         }
@@ -134,18 +145,21 @@ final class Shop
             if (! $need) {
                 continue;
             }
-            $batches = $this->table('inventory_batches')->where('item', $item)->where('expiry', '>=', self::day()->toDateString())->where('remaining', '>', 0)->orderBy('received_at')->orderBy('id')->lockForUpdate()->get();
+            $batches = $this->table('inventory_batches')->where('item', $item)->where('expiry', '>=', self::day()->toDateString())->where('remaining', '>', 0)->orderBy('received_at')->orderBy('id')->when($lock, fn ($q)=>$q->lockForUpdate())->get();
             foreach ($batches as $batch) {
                 $take = min($need, $batch->remaining);
-                $this->table('inventory_batches')->where('id', $batch->id)->decrement('remaining', $take);
-                $this->add('stock_movements', ['batch_id' => $batch->id, 'delta' => -$take, 'reference' => "sale/$sale"]);
+                $lines[] = ['id'=>$batch->id, 'item'=>$item, 'code'=>$batch->code, 'take'=>$take];
                 $need -= $take;
                 if (! $need) {
                     break;
                 }
             }
-            Demo::check(! $need, 'Stok '.$this->table('ingredients')->where('slot', $item)->value('name').' tidak cukup. Transaksi dibatalkan.');
+            if ($need) {
+                $missing[] = $this->table('ingredients')->where('slot', $item)->value('name');
+            }
         }
+
+        return compact('lines','missing');
     }
 
     public function savePlan(array $p, bool $new = false): void
@@ -179,6 +193,7 @@ final class Shop
     {
         $outbox = $this->table('outbox')->pluck('status', 'po');
         $lines = $this->table('incoming_batches')->orderBy('line')->get()->groupBy('po');
+        $receipts = $this->table('receipts')->orderBy('received_at')->get()->groupBy('po');
         $orders = [];
         foreach ($this->table('purchase_orders')->orderBy('id')->get() as $order) {
             $group = json_decode($order->snapshot, true);
@@ -187,6 +202,9 @@ final class Shop
                 $group['lines'][$l->line]['lineId'] = $l->id;
                 $group['lines'][$l->line]['eta'] = $l->eta;
             }
+            $arrivals = $receipts[$order->uuid] ?? collect();
+            $group['notes'] = $arrivals->pluck('condition_note')->filter()->values()->all();
+            $group['lastReceipt'] = $arrivals->isEmpty() ? null : Carbon::parse($arrivals->last()->received_at)->tz('Asia/Jakarta')->toDateString();
             $counts = array_column($group['lines'], 'received');
             $status = ! array_sum($counts) ? 'PENDING' : (array_sum($counts) == array_sum(array_column($group['lines'], 'qty')) ? 'RECEIVED' : 'PARTIAL');
             $orders[] = $group + ['status' => $status, 'id' => $order->uuid, 'code' => $order->code, 'mission' => $order->mission, 'message' => $outbox[$order->uuid] ?? 'FAILED', 'date' => Carbon::parse($order->created_at)->tz('Asia/Jakarta')->toDateString()];
@@ -204,9 +222,9 @@ final class Shop
     {
         $materials = $this->table('ingredients')->orderBy('slot')->get(['name', 'unit', 'minimum', 'warning', 'lifetime'])->map(fn ($r) => (array) $r)->all();
         $items = array_column($materials, 'name');
-        $batches = $this->table('inventory_batches')->orderBy('received_at')->orderBy('id')->get()->map(fn ($b) => [$b->item, $b->remaining, $b->code, $b->expiry])->all();
+        $batches = $this->table('inventory_batches')->orderBy('received_at')->orderBy('id')->get()->map(fn ($b) => [$b->item, $b->remaining, $b->code, $b->expiry, $b->origin])->all();
         $catalog = $this->table('catalog_items')->orderBy('item')->get()->groupBy('supplier');
-        $suppliers = $this->table('suppliers')->orderBy('slot')->get()->map(fn ($s) => [$s->name, $s->city, $s->lead, $s->shipping, ($catalog[$s->slot] ?? collect())->map(fn ($c) => [$c->item, $c->price, $c->minimum, $c->pack, $c->id])->all(), (bool) $s->available, $s->category])->all();
+        $suppliers = $this->table('suppliers')->orderBy('slot')->get()->map(fn ($s) => [$s->name, $s->city, $s->lead, $s->shipping, ($catalog[$s->slot] ?? collect())->map(fn ($c) => [$c->item, $c->price, $c->minimum, $c->pack, $c->id])->all(), (bool) $s->available, $s->category,$s->contact,$s->district])->all();
         $incoming = $this->table('incoming_batches')->whereColumn('received', '<', 'ordered')->orderBy('id')->get()->map(fn ($l) => [$l->item, $l->ordered - $l->received, $l->eta])->all();
         $menu = [];
         foreach ($this->table('menu_items')->orderBy('slot')->get() as $m) {
@@ -223,6 +241,7 @@ final class Shop
         $history = $this->table('agent_runs')->latest('id')->limit(8)->pluck('snapshot')->map(fn ($json) => json_decode($json, true))->all();
         $plan = $history[0] ?? null;
 
-        return compact('items','materials','menu','batches','suppliers','incoming','sales','historyDays','plan','history') + ['version' => $this->workspace()->value('version'), 'orders' => $this->orders(), 'log' => $this->logs(), 'defaultWeather' => config('beanback.weather')];
+        $recent = $this->table('pos_sales')->where('historical',false)->latest('id')->limit(3)->get(['id','total','sold_at'])->map(fn ($sale)=>[$sale->id,$sale->total,Carbon::parse($sale->sold_at)->tz('Asia/Jakarta')->format('d/m H:i')])->all();
+        return compact('recent','items','materials','menu','batches','suppliers','incoming','sales','historyDays','plan','history') + ['version' => $this->workspace()->value('version'), 'orders' => $this->orders(), 'log' => $this->logs(), 'defaultWeather' => config('beanback.weather')];
     }
 }

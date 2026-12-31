@@ -128,6 +128,26 @@ final class Planner
         return compact('period', 'averages', 'analysis', 'daily', 'needs');
     }
 
+    public static function targets(string $note, array $materials, array $inputs): array
+    {
+        $targets = [];
+        foreach ($materials as $i => $material) {
+            $name = preg_quote($material['name'], '/');
+            $unit = preg_quote($material['unit'], '/');
+            $value = $inputs[$i] ?? null;
+            if (preg_match("/(?:^|[;\n.])\s*(?:kurangi|ubah|tambah|naikkan|atur)?\s*$name\s+(?:menjadi|jadi|sebanyak|ke)\s+(\d+)\s*(?:$unit)?\s*(?=[;\n]|\.(?:\s|$)|$)/iu", $note, $matches)) {
+                Demo::check($value === null || (int)$value === (int)$matches[1], 'Samakan target dan catatan revisi.');
+                $value = $matches[1];
+            }
+            if ($value !== null) {
+                Demo::check((int)$value <= 10000, 'Target maksimal 10.000 per bahan.');
+                $targets[$i] = (int)$value;
+            }
+        }
+
+        return $targets;
+    }
+
     public static function search(array $p, array $s): array
     {
         $options = [];
@@ -138,9 +158,13 @@ final class Planner
                     if ($item !== $i) {
                         continue;
                     }
-                    $qty = (int) ceil(max($min, $need['qty']) / $pack) * $pack;
+                    $target = $p['targets'][$i] ?? $need['qty'];
+                    $qty = $target ? (int) ceil(max($min, $target) / $pack) * $pack : 0;
                     $cost = $qty * $price + $shipping;
                     $reason = ! $available ? 'stok habis' : ($lead > $need['deadline'] ? 'terlambat' : '');
+                    if (isset($p['preferred'][$i]) && (int)$p['preferred'][$i] !== $id) {
+                        $reason = 'di luar pilihan revisi';
+                    }
                     $options[$i][] = compact('id', 'name', 'price', 'min', 'pack', 'qty', 'cost', 'shipping', 'lead', 'reason');
                 }
             }
@@ -155,6 +179,10 @@ final class Planner
         $comparison = null;
         $adapt = [];
         foreach ($p['needs'] as $i => $need) {
+            if (($p['targets'][$i] ?? null) === 0) {
+                $missing[] = $need['name'].' dikecualikan, kebutuhan '.$need['qty'].' '.$need['unit'];
+                continue;
+            }
             $all = $p['candidates'][$i];
             foreach ($all as $c) {
                 if ($c['reason'] || in_array($c['id'], $p['excluded'], true)) {
@@ -212,6 +240,9 @@ final class Planner
         foreach ($winner as $i => $c) {
             $id = $c['id'];
             $need = $p['needs'][$i];
+            if ($c['qty'] < $need['qty']) {
+                $missing[] = $need['name'].' kurang '.round($need['qty'] - $c['qty'], 3).' '.$need['unit'];
+            }
             $groups[$id] ??= ['supplier' => $id, 'name' => $c['name'], 'lead' => $c['lead'], 'shipping' => $c['shipping'], 'lines' => [], 'total' => $c['shipping']];
             $groups[$id]['lines'][] = $c + ['i' => $i, 'received' => 0, 'scale' => $need['scale'], 'unit' => $need['unit'], 'options' => $options[$i]];
             $groups[$id]['total'] += $c['qty'] * $c['price'];
