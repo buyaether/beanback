@@ -15,6 +15,9 @@ final class Operations
         $db = $this->shop;
         $action = $r->input('action');
         $user = $r->user();
+        if (! config('beanback.demo')) {
+            abort_if(in_array($action, ['simulate', 'catalogReset', 'reset'], true), 403);
+        }
         if ($user) {
             abort_if(!$user->enabled || $action === 'reset', 403);
             abort_if($action === 'approve' && $user->role !== 'Owner', 403);
@@ -184,8 +187,9 @@ final class Operations
                     Demo::check(! $r->roast || $expiry >= $r->roast, 'Batas pakai mendahului tanggal sangrai.');
                     $r->validate(['origin'=>'nullable|integer|min:0|max:'.(count($s['suppliers'])-1)]);
                     $origin = $r->filled('origin') ? $s['suppliers'][$r->origin][0] : null;
-                    $this->batch($item, (int) round($qty), $expiry, $r->roast, 'manual', $origin);
-                    $event = 'Batch ditambahkan · '.$material['name'];
+                    $batchId = $this->batch($item, (int) round($qty), $expiry, $r->roast, 'manual', $origin);
+                    $code = $db->table('inventory_batches')->where('id', $batchId)->value('code');
+                    $event = 'Batch ditambahkan · '.$material['name']." · $code · +{$r->qty} ".$material['unit'];
                     break;
                 case 'supplier':
                     $r->validate(['contact'=>'nullable|string|max:60','district'=>'nullable|string|max:60','name' => 'required|string|max:60', 'category' => 'nullable|string|max:50', 'city' => 'required|string|max:40', 'lead' => 'required|integer|between:0,30', 'shipping' => 'required|integer|between:0,999999']);
@@ -216,12 +220,18 @@ final class Operations
                     }
                     $event = 'Katalog diperbarui · '.$supplier[0];
                     break;
+                case 'createMenu':
+                case 'editMenu':
+                case 'deleteMenu':
+                    $event = $this->manageMenu($r, $s, $action, $id);
+                    break;
                 case 'sale':
-                    $r->validate(['cart' => 'required|array|max:8', 'cart.*' => 'integer|min:0|max:100']);
-                    $db->recordSale($r->cart, now());
+                    $r->validate(['cart' => 'required|array|list', 'cart.*' => 'integer|min:0|max:100']);
+                    $db->recordSale($db->cartBySlot($r->cart), now());
                     $event = 'Pesanan kasir dicatat';
                     break;
                 case 'simulate':
+                    Demo::check($db->table('menu_items')->where('slot', 2)->where('archived', false)->where('name', 'Americano')->exists(), 'Menu Americano tidak tersedia. Gunakan kasir untuk mencatat pesanan.');
                     for ($n = 0; $n < 10; $n++) {
                         $db->recordSale([2 => 1], now());
                     }
@@ -281,6 +291,48 @@ final class Operations
         return $ids;
     }
 
+    private function manageMenu(Request $r, array $state, string $action, int $id): string
+    {
+        $db = $this->shop;
+        $current = null;
+        if ($action !== 'createMenu') {
+            $current = $db->table('menu_items')->where('id', $id)->where('archived', false)->lockForUpdate()->first();
+            abort_unless($current, 404);
+            if ($action === 'deleteMenu') {
+                $db->table('menu_items')->where('id', $id)->update(['archived' => true]);
+                return 'Menu dihapus · '.$current->name;
+            }
+        }
+        $values = $r->validate([
+            'name' => 'required|string|max:60',
+            'price' => 'required|integer|between:1,9999999',
+            'category' => 'required|in:Kopi,Non-Kopi,Pastry,Paket Promo',
+            'photo' => 'required|integer|between:-1,7',
+            'recipe' => 'required|array|list|size:'.count($state['items']),
+            'recipe.*' => 'required|integer|between:0,999999',
+        ]);
+        $recipe = $values['recipe'];
+        unset($values['recipe']);
+        Demo::check(array_sum($recipe) > 0, 'Isi takaran minimal satu bahan untuk resep ini.');
+        foreach ($state['menu'] as $menu) {
+            Demo::check($menu[5] === $current?->id || mb_strtolower($menu[0]) !== mb_strtolower($values['name']), 'Nama menu sudah dipakai. Pilih nama lain.');
+        }
+        if ($current) {
+            $slot = $current->slot;
+            $db->table('menu_items')->where('id', $id)->update($values);
+            $db->table('recipes')->where('menu', $slot)->delete();
+        } else {
+            $slot = ($db->table('menu_items')->max('slot') ?? -1) + 1;
+            $db->add('menu_items', $values + ['slot' => $slot, 'rain' => 0]);
+        }
+        foreach ($recipe as $item => $quantity) {
+            if ($quantity > 0) {
+                $db->add('recipes', compact('item', 'quantity') + ['menu' => $slot]);
+            }
+        }
+        return ($current ? 'Menu diperbarui' : 'Menu ditambahkan').' · '.$values['name'].' · Menu #'.$slot;
+    }
+
     private function batch(int $item, int $qty, string $expiry, ?string $roast, string $ref, ?string $origin): int
     {
         $db = $this->shop;
@@ -313,7 +365,8 @@ final class Operations
             Demo::check((bool) $expiry, 'Isi batas pakai setiap bahan yang diterima.');
             $batch = $this->batch($l['i'], $delta, $expiry, null, $order['code'], $order['name']);
             $db->add('receipt_lines',['receipt_id' => $receipt, 'line' => $k, 'quantity' => $delta, 'batch_id' => $batch]);
-            $received[] = $db->table('ingredients')->where('slot',$l['i'])->value('name').' +'.$q.' '.$l['unit'].' (sisa '.($left / $l['scale']).')';
+            $code = $db->table('inventory_batches')->where('id', $batch)->value('code');
+            $received[] = $code.' · '.$db->table('ingredients')->where('slot',$l['i'])->value('name').' +'.$q.' '.$l['unit'].' (sisa '.($left / $l['scale']).')';
         }
         Demo::check((bool) $received,'Isi jumlah barang yang diterima.');
 

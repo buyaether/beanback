@@ -1,9 +1,11 @@
 import { Link } from "@inertiajs/react";
 import { ArrowLeft, Check } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { type Props, rp } from "./ui";
+import { type Props, rp, menuCategories, menuPhotos } from "./ui";
 
 export const formTitles = {
+    createMenu: "Tambah Menu",
+    editMenu: "Edit Menu",
     supplier: "Tambah Pemasok",
     batch: "Tambah Bahan / Batch",
     editBatch: "Edit Batch",
@@ -19,6 +21,7 @@ export type Entry = {
 };
 
 export function EntryPage({
+    menu,
     entry,
     items,
     data,
@@ -38,6 +41,9 @@ export function EntryPage({
     ) => void;
 }) {
     const { form, id, item } = entry;
+    const product =
+        form === "editMenu" ? menu.find((m) => m[5] === id) : undefined;
+    const isMenu = form === "createMenu" || form === "editMenu";
     const supplier =
         id !== null && (form === "catalog" || form === "edit")
             ? data.suppliers[id]
@@ -54,6 +60,9 @@ export function EntryPage({
     const unit = (i: number) => data.materials[i]?.unit ?? u;
     const [errors, setErrors] = useState<Record<string, string>>({});
     const details = {
+        createMenu: "Tentukan harga jual dan resep untuk satu porsi.",
+        editMenu:
+            "Perubahan berlaku untuk penjualan berikutnya. Riwayat harga transaksi tetap tersimpan.",
         supplier:
             "Masukkan identitas pemasok dan ketentuan pengiriman. Setelah disimpan, Anda bisa menambahkan item katalog.",
         editBatch: batch
@@ -123,7 +132,16 @@ export function EntryPage({
             )?.focus();
             return;
         }
-        if (order && amounts)
+        if (isMenu)
+            save(form, {
+                ...(product ? { id: product[5] } : {}),
+                name: values.name,
+                price: values.price,
+                category: values.category,
+                photo: values.photo,
+                recipe: items.map((_, i) => Number(values["recipe" + i])),
+            });
+        else if (order && amounts)
             save("receive", {
                 id: id!,
                 amounts,
@@ -203,6 +221,79 @@ export function EntryPage({
                     setErrors((prev) => ({ ...prev, [key]: "" }));
                 }}
             >
+                {isMenu && (
+                    <>
+                        <h3>Informasi menu</h3>
+                        <div className="entry-grid">
+                            {field(
+                                "name",
+                                "Nama menu",
+                                product?.[0],
+                                60,
+                                1,
+                                "text",
+                            )}
+                            {field(
+                                "price",
+                                "Harga jual (Rp)",
+                                product?.[1],
+                                9999999,
+                            )}
+                            <label>
+                                Kategori
+                                <select
+                                    name="category"
+                                    defaultValue={product?.[4]}
+                                >
+                                    {menuCategories.map((c) => (
+                                        <option key={c}>{c}</option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label>
+                                Foto produk
+                                <select
+                                    name="photo"
+                                    defaultValue={product?.[7] ?? -1}
+                                >
+                                    <option value="-1">
+                                        Ilustrasi otomatis
+                                    </option>
+                                    {Object.keys(menuPhotos).map((name, i) => (
+                                        <option key={name} value={i}>
+                                            {name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                        </div>
+                        <h3>Resep per porsi</h3>
+                        <p>
+                            Isi takaran minimal satu bahan. Biarkan 0 untuk
+                            bahan yang tidak digunakan.
+                        </p>
+                        <div className="entry-grid">
+                            {items.map((name, i) => (
+                                <div key={i}>
+                                    {field(
+                                        "recipe" + i,
+                                        name +
+                                            " (" +
+                                            (unit(i) === "L"
+                                                ? "mL"
+                                                : unit(i) === "kg"
+                                                  ? "g"
+                                                  : "pcs") +
+                                            ")",
+                                        product?.[2][i] ?? 0,
+                                        999999,
+                                        0,
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </>
+                )}
                 {form === "supplier" && (
                     <>
                         <h3>Identitas pemasok</h3>

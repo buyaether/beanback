@@ -20,6 +20,25 @@ class DemoTest extends TestCase
         $this->withCredentials()->withCookie(config('session.cookie'), session()->getId());
     }
 
+    public function test_actor_snapshot_for_batches_and_menus(): void
+    {
+        $owner = \App\Models\User::factory()->create(['name'=>'Rani']);
+        $this->actingAs($owner->refresh());
+        $this->get('/command-center')->assertOk();
+        $this->sendDemo('batch', ['item'=>0, 'qty'=>2, 'expiry'=>Shop::day()->addDays(4)->toDateString(), 'actor'=>'Palsu'])->assertRedirect();
+        $this->sendDemo('createMenu', ['name'=>'Susu Uji', 'category'=>'Non-Kopi', 'price'=>15000, 'photo'=>-1, 'recipe'=>[200,0,0,0,0]])->assertRedirect();
+        $owner->update(['name'=>'Baru']);
+        $rows = Shop::active()->logs('Rani');
+        $this->assertCount(2, $rows);
+        $this->assertStringContainsString('Susu Uji', $rows[0][1]);
+        $this->assertStringContainsString('BB-', $rows[1][1]);
+        $this->assertStringContainsString('Rani (Owner)', $rows[1][4]);
+        $this->assertStringContainsString('Rani (Owner)', $this->get('/audit.csv?q=Rani')->streamedContent());
+        $this->actingAs(\App\Models\User::factory()->create()->refresh());
+        $this->get('/command-center')->assertOk();
+        $this->assertSame([], Shop::active()->logs('Rani'));
+    }
+
     public function test_chat_handles_provider_failure(): void
     {
         $this->get('/chat')->assertOk();
@@ -47,6 +66,29 @@ class DemoTest extends TestCase
         $this->assertSame(-1234, Shop::active()->table('stock_movements')->where('reference','batch-delete')->value('delta'));
         $this->get("/inventory/$id/edit")->assertNotFound();
         $this->sendDemo('deleteBatch', ['id'=>$id])->assertNotFound();
+    }
+
+    public function test_menu_recipes_and_history_survive_catalog_changes(): void
+    {
+        $fields = ['name'=>'Susu Dingin', 'category'=>'Non-Kopi', 'price'=>15000, 'photo'=>-1, 'recipe'=>[200,0,0,0,0]];
+        $this->sendDemo('createMenu', ['recipe'=>[0,0,0,0,0]] + $fields)->assertUnprocessable();
+        $this->sendDemo('createMenu', $fields)->assertRedirect('/pos/menu');
+        $this->sendDemo('createMenu', $fields)->assertUnprocessable();
+        $id = $this->value('menu.8.5');
+        $this->get("/pos/menu/$id/edit")->assertOk();
+        $cart = [0,0,0,0,0,0,0,0,2];
+        $this->getJson('/api/sales/preview?'.http_build_query(compact('cart')))->assertOk()->assertJsonPath('lines.0.take', 400);
+        $this->sendDemo('sale', compact('cart'))->assertRedirect();
+        $this->assertSame(5600, $this->value('batches.0.1'));
+        $this->sendDemo('editMenu', ['id'=>$id,'price'=>17000,'recipe'=>[0,125,0,0,0]] + $fields)->assertRedirect('/pos/menu');
+        $this->sendDemo('deleteMenu', ['id'=>$this->value('menu.0.5')])->assertRedirect('/pos/menu');
+        $this->sendDemo('sale', ['cart'=>[0,0,0,0,0,0,0,1]])->assertRedirect();
+        $this->assertSame(1875, $this->value('batches.1.1'));
+        $this->sendDemo('deleteMenu', compact('id'))->assertRedirect('/pos/menu');
+        $this->get("/pos/menu/$id/edit")->assertNotFound();
+        $this->assertSame([15000,17000], Shop::active()->table('sale_lines')->where('menu',8)->orderBy('id')->pluck('price')->all());
+        $this->sendDemo('sale', compact('cart'))->assertUnprocessable();
+        $this->assertSame('stale', $this->value('plan.status'));
     }
 
     private function value(string $key)

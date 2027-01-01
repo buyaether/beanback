@@ -73,7 +73,7 @@ function Timeline({ plan }: { plan: Plan }) {
         </div>
     );
 }
-export function Command({ data, act, items, role }: Page) {
+export function Command({ demoMode, data, act, items, role }: Page) {
     const p = data.plan;
     const previous = data.history.find((v) => v.id === p.parent);
     const risk =
@@ -325,7 +325,7 @@ export function Command({ data, act, items, role }: Page) {
                         </div>
                     ) : tab === 1 ? (
                         <div className="stack">
-                            <h3>Aktivitas sesi demo</h3>
+                            <h3>{demoMode ? "Aktivitas sesi demo" : "Aktivitas toko"}</h3>
                             {data.log.length ? (
                                 data.log.map(([time, event], i) => (
                                     <div className="row" key={i}>

@@ -5,12 +5,51 @@ for (const width of [360, 1023, 1024, 1440]) {
         const password = process.env.BEANBACK_TEST_PASSWORD;
         test.skip(!password, "Gunakan akun Owner di database uji terpisah");
         await page.setViewportSize({ width, height: 900 });
+        async function checkLayout() {
+            const heading = await page.locator("h1").boundingBox();
+            const panel = await page.locator(".store-settings .paper").boundingBox();
+            expect(panel!.y).toBeGreaterThan(heading!.y + heading!.height);
+            expect(panel!.x).toBeCloseTo(heading!.x, 0);
+        }
+        async function checkAccount() {
+            const trigger = page.getByRole("button", { name: "Menu akun" });
+            await trigger.click();
+            const dialog = page.getByRole("dialog", { name: "Akun" });
+            await expect(dialog.locator("strong")).toHaveText(process.env.BEANBACK_TEST_NAME ?? "Owner");
+            await expect(dialog.getByText("Peran · Owner")).toBeVisible();
+            await expect(dialog.getByRole("link", { name: "Profil" })).toHaveAttribute("href", "/profile");
+            await expect(dialog.getByRole("button", { name: "Keluar" })).toBeVisible();
+            await page.keyboard.press("Escape");
+            await expect(trigger).toBeFocused();
+        }
         await page.goto("/login");
         await page.locator("[name=email]").fill("owner@example.test");
         await page.locator("[name=password]").fill(password!);
         await page.getByRole("button", { name: "Masuk" }).click();
+        await checkAccount();
+        await page.goto("/profile");
+        await page.reload();
+        const preview = page.locator(".profile-preview img");
+        await expect(preview).toBeHidden();
+        await page.locator("input[name=photo]").setInputFiles("public/menu/americano.webp");
+        await expect(preview).toHaveAttribute("src", /^blob:/);
+        await expect(preview).toHaveCSS("border-radius", "50%");
+        await expect.poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+        await page.getByText("Simpan").click();
+        await expect(page.locator(".top .profile-photo")).toBeVisible();
+        await page.getByRole("button", { name: "Menu akun" }).click();
+        await expect(page.locator(".account-summary img")).toHaveJSProperty("naturalWidth", 192);
+        await page.getByRole("link", { name: "Profil", exact: true }).click();
+        await expect(preview).toHaveJSProperty("naturalWidth", 192);
+        await page.getByLabel("Hapus foto profil").check();
+        await expect(preview).toBeHidden();
+        await page.getByText("Simpan").click();
+        await expect(page).toHaveURL(/dashboard$/);
+        await expect(page.locator(".top .profile-photo")).toHaveCount(0);
         await page.getByRole("link", { name: "Pengaturan toko" }).click();
+        await checkAccount();
         await expect(page).toHaveURL(/\/settings$/);
+        await checkLayout();
         await page.getByRole("link", { name: "Tambah anggota" }).click();
         await page.reload();
         await page.getByText("Batal").click();
@@ -30,6 +69,7 @@ for (const width of [360, 1023, 1024, 1440]) {
         await page.getByRole("link", { name: "Kelola Toko" }).click();
         await page.reload();
         await expect(page).toHaveURL(/settings\/store$/);
+        await checkLayout();
         await page.getByText("Batal").click();
         await page.getByRole("link", { name: "Kelola Toko" }).click();
         await page.locator("[name=store]").fill("   ");

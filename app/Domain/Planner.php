@@ -63,7 +63,8 @@ final class Planner
         $day = Shop::day();
         $period = $s['sales'] ? $day->copy()->subDays(max(1, $s['historyDays']))->format('d/m/Y').' – '.$day->copy()->subDay()->format('d/m/Y').' WIB · Kasir' : 'Profil simulasi · riwayat kosong';
         $averages = [];
-        foreach ($s['menu'] as $m => $menu) {
+        foreach ($s['menu'] as $index => $menu) {
+            $m = $menu[6] ?? $index;
             $averages[$menu[0]] = $s['sales'] ? ($s['sales'][$m] ?? 0) / max(1, $s['historyDays']) : ([20, 8, 31, 0, 8, 6][$m] ?? 0);
         }
         $daily = $analysis = $needs = [];

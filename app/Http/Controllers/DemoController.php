@@ -15,7 +15,10 @@ class DemoController extends Controller
         $data = Shop::active(true)->state();
         $form = $request->route('form');
         $id = $item = null;
-        if ($form === 'editBatch') {
+        if ($form === 'editMenu') {
+            $id = (int) $request->route('menu');
+            abort_unless(in_array($id, array_column($data['menu'], 5), true), 404);
+        } elseif ($form === 'editBatch') {
             $id = (int) $request->route('batch');
             abort_unless(in_array($id, array_column($data['batches'], 5), true), 404);
         } elseif (in_array($form, ['catalog', 'edit'], true)) {
@@ -43,6 +46,9 @@ class DemoController extends Controller
         }
         return Inertia::render('Workspace', [
             'role' => $role,
+            'demoMode' => config('beanback.demo'),
+            'hasPhoto' => (bool) $request->user()?->avatar,
+            'accountName' => $request->user()?->name,
             'path' => $request->route('section'), 'data' => $data,
             'entry' => $form ? compact('form', 'id', 'item') : null,
             'items' => $data['items'], 'menu' => $data['menu'],
@@ -52,9 +58,10 @@ class DemoController extends Controller
 
     public function preview(Request $request)
     {
-        $values = $request->validate(['cart'=>'required|array|list|size:8','cart.*'=>'integer|between:0,100']);
+        $values = $request->validate(['cart'=>'required|array|list','cart.*'=>'integer|between:0,100']);
 
-        return response()->json(Shop::active()->allocation($values['cart']))->header('Cache-Control','private, no-store');
+        $shop = Shop::active();
+        return response()->json($shop->allocation($shop->cartBySlot($values['cart'], true)))->header('Cache-Control','private, no-store');
     }
 
     public function update(Request $r)
@@ -69,6 +76,7 @@ class DemoController extends Controller
         }
 
         return match ($r->action) {
+            'createMenu', 'editMenu', 'deleteMenu' => redirect('/pos/menu'),
             'reset','revise' => redirect('/command-center'),
             'batch', 'editBatch', 'deleteBatch' => redirect('/inventory'),
             'supplier', 'catalog' => redirect('/suppliers'),
@@ -93,7 +101,7 @@ class DemoController extends Controller
 
         return response()->streamDownload(function () use ($rows) {
             $file = fopen('php://output', 'w');
-            foreach ([['WIB', 'Aktivitas', 'Misi', 'PO'], ...$rows] as $row) {
+            foreach ([['WIB', 'Aktivitas', 'Misi', 'PO', 'Pelaku'], ...$rows] as $row) {
                 fputcsv($file, $row, ',', '"', '');
             }
             fclose($file);

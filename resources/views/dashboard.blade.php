@@ -8,7 +8,7 @@ $saving=$plan['status']==='pending' ? ($plan['comparison']['saving']??0):0;
 @endphp
 <div class="stack board">
 <div class="row wrap">
-<div><div class="label">Dashboard · Data Simulasi · {{ now('Asia/Jakarta')->format('d/m/Y') }} WIB</div>
+<div><div class="label">Dashboard · {{ config('beanback.demo') ? 'Data Simulasi' : 'Akun toko' }} · {{ now('Asia/Jakarta')->format('d/m/Y') }} WIB</div>
 <h1>{{ $store }}</h1></div>
 <a href="/command-center" class="button yellow">Jalankan Misi Pengadaan →</a>
 </div>
@@ -41,9 +41,9 @@ $saving=$plan['status']==='pending' ? ($plan['comparison']['saving']??0):0;
 @if(!$low&&!$urgent)<p>Stok aman.</p>@endif
 <a href="/inventory">Lihat batch →</a></section>
 <section class="paper pad stack"><h2>Terlaris · {{ $days }} hari</h2>
-@forelse($best as $line)<div class="row ruled">{{ $s['menu'][$line->menu][0] }}<code>{{ $line->qty }} porsi</code></div>@empty<p>Belum ada transaksi.</p>@endforelse</section>
+@forelse($best as $line)<div class="row ruled">{{ $line->name }}<code>{{ $line->qty }} porsi</code></div>@empty<p>Belum ada transaksi.</p>@endforelse</section>
 </div>
 <section class="paper pad stack"><h2>Aktivitas terbaru</h2>
-@forelse(array_slice($s['log'],0,5) as [$date,$event])<div class="row ruled wrap"><span>{{ $event }}</span><code>{{ $date }} WIB</code></div>@empty<p>Belum ada aktivitas.</p>@endforelse</section>
+@forelse(array_slice($s['log'],0,5) as [$date,$event,,,$actor])<div class="row ruled wrap"><span>{{ $event }}<br><small>{{ $actor }}</small></span><code>{{ $date }} WIB</code></div>@empty<p>Belum ada aktivitas.</p>@endforelse</section>
 </div>
 @endsection

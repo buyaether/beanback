@@ -115,11 +115,23 @@ export type Plan = {
     analysis: number[][];
 };
 export type Props = {
+    demoMode: boolean;
+    hasPhoto: boolean;
+    accountName: string | null;
     role: "Owner" | "Manager" | "Kasir" | null;
     path: string;
     items: string[];
     today: string;
-    menu: [string, number, number[]][];
+    menu: [
+        name: string,
+        price: number,
+        recipe: number[],
+        rain: number,
+        category: string,
+        id: number,
+        slot: number,
+        photo: number,
+    ][];
     data: {
         plan: Plan;
         version: string;
@@ -133,7 +145,7 @@ export type Props = {
         incoming: [number, number, string][];
         history: Plan[];
         orders: Order[];
-        log: [string, string][];
+        log: [string, string, (string | null)?, (string | null)?, string?][];
         recent: [number, number, string][];
         batches: [number, number, string, string, string | null, number][];
         suppliers: [
@@ -246,7 +258,8 @@ export function SupplierArt({
     return <Art i={supplier?.[4][0]?.[0]} />;
 }
 
-const menuPhotos: Record<string, string> = {
+export const menuCategories = ["Kopi", "Pastry", "Paket Promo", "Non-Kopi"];
+export const menuPhotos: Record<string, string> = {
     "Caffè Latte": "caffe-latte",
     "Oat Latte": "oat-latte",
     Americano: "americano",
@@ -257,13 +270,20 @@ const menuPhotos: Record<string, string> = {
     "Paket Sore Hangat": "paket-sore-hangat",
 };
 
-export function MenuArt({ name, recipe }: { name: string; recipe: number[] }) {
+export function MenuArt({
+    photo,
+    recipe,
+}: {
+    photo: number;
+    recipe: number[];
+}) {
+    const image = Object.values(menuPhotos)[photo];
     const [failed, setFailed] = useState(false);
-    if (menuPhotos[name] && !failed) {
+    if (image && !failed) {
         return (
             <img
                 className="menu-photo"
-                src={`/menu/${menuPhotos[name]}.webp`}
+                src={`/menu/${image}.webp`}
                 alt=""
                 width={504}
                 height={378}

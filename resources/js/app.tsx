@@ -14,7 +14,7 @@ import {
 import { Modal, SelectionLine, type Props, type Page } from "./ui";
 import { Chat, ChatPanel } from "./Chat";
 import { Command } from "./Command";
-import { Inventory, Suppliers, Orders, Pos } from "./Modules";
+import { Inventory, Suppliers, Orders, Pos, MenuManager } from "./Modules";
 import { EntryPage, formTitles, type Entry } from "./EntryPage";
 
 // Tindakan keyboard harus langsung terlihat, termasuk saat dialog terbuka.
@@ -39,14 +39,20 @@ const titles = [
     "Pemasok",
     "PO & Audit Log",
     "Kasir Mini",
+    "Tanya AI",
+    "Kelola Menu",
 ];
 function Navbar({
     path,
     role,
+    hasPhoto,
+    accountName,
     reset,
 }: {
     path: string;
     role: Props["role"];
+    hasPhoto: boolean;
+    accountName: Props["accountName"];
     reset?: () => void;
 }) {
     const [panel, setPanel] = useState("");
@@ -78,9 +84,10 @@ function Navbar({
             })}
         </>
     );
+    const photo = hasPhoto ? <img className="profile-photo" src="/profile/photo" alt="" /> : null;
     const account = role ? (
         <>
-            <a href="/profile">Profil</a>
+            <a className="button" href="/profile">Profil</a>
             <button type="submit" form="logout">
                 Keluar
             </button>
@@ -128,7 +135,7 @@ function Navbar({
                             aria-label="Menu akun"
                             onClick={() => setPanel("account")}
                         >
-                            <UserRound />
+                            {photo ?? <UserRound />}
                             <span>{role}</span>
                         </button>
                     ) : (
@@ -151,24 +158,73 @@ function Navbar({
                         {menu}
                     </nav>
                 )}
+                {panel === "account" && role && (
+                    <div className="account-summary">
+                        {photo ?? <span aria-hidden="true">
+                            {accountName?.trim().split(/\s+/).slice(0, 2)
+                                .map((word) => Array.from(word)[0]).join("").toUpperCase()}
+                        </span>}
+                        <div>
+                            <strong>{accountName}</strong>
+                            <div>Peran · {role}</div>
+                        </div>
+                    </div>
+                )}
                 <div className="inline wrap ruled">{account}</div>
             </Modal>
         </>
     );
 }
+const preview = document.querySelector<HTMLImageElement>(".profile-preview img");
+const picker = document.querySelector<HTMLInputElement>('input[name="photo"]');
+if (preview && picker) {
+    const remove = document.querySelector<HTMLInputElement>('input[name="remove_photo"]');
+    const saved = preview.getAttribute("src");
+    let url: string | undefined;
+    function refreshPreview(image: HTMLImageElement, input: HTMLInputElement) {
+        if (url) URL.revokeObjectURL(url);
+        const file = input.files?.[0];
+        url = file ? URL.createObjectURL(file) : undefined;
+        const src = remove?.checked ? null : url || saved;
+        image.hidden = !src;
+        if (src) image.src = src;
+        else image.removeAttribute("src");
+    }
+    preview.onerror = () => { preview.hidden = true; };
+    picker.onchange = () => {
+        if (remove) remove.checked = false;
+        refreshPreview(preview, picker);
+    };
+    if (remove) remove.onchange = () => {
+        if (remove.checked) picker.value = "";
+        refreshPreview(preview, picker);
+    };
+}
+
 const portal = document.getElementById("portal-navigation");
 if (portal)
     createRoot(portal).render(
         <Navbar
             path={location.pathname}
+            hasPhoto={portal.dataset.photo === "1"}
+            accountName={portal.dataset.name || null}
             role={(portal.dataset.role || null) as Props["role"]}
         />,
     );
 
 function Workspace(props: Props & { entry: Entry | null }) {
     const { path, data, entry } = props;
-    const index = path === "/chat" ? 5 : paths.indexOf(path);
-    const Current = [Command, Inventory, Suppliers, Orders, Pos, Chat][index];
+    const index =
+        path === "/chat" ? 5 : path === "/pos/menu" ? 6 : paths.indexOf(path);
+    const Current = [
+        Command,
+        Inventory,
+        Suppliers,
+        Orders,
+        Pos,
+        Chat,
+        MenuManager,
+    ][index];
     const [modal, setModal] = useState("");
     const [message, setMessage] = useState("");
     const [showMessage, setShowMessage] = useState(false);
@@ -177,11 +233,7 @@ function Workspace(props: Props & { entry: Entry | null }) {
     const [error, setError] = useState("");
     useEffect(() => {
         document.title =
-            (entry
-                ? formTitles[entry.form]
-                : index === 5
-                  ? "Tanya AI"
-                  : titles[index]) + " · BeanBack";
+            (entry ? formTitles[entry.form] : titles[index]) + " · BeanBack";
     }, [index, entry]);
     useEffect(() => {
         if (showMessage && !loading) {
@@ -239,12 +291,14 @@ function Workspace(props: Props & { entry: Entry | null }) {
             <Navbar
                 path={path}
                 role={props.role}
+                hasPhoto={props.hasPhoto}
+                accountName={props.accountName}
                 reset={() => setModal("reset")}
             />
             <main key={[path, entry?.form, entry?.id, entry?.item].join("/")}>
                 <div className="mobile-meta">
                     <FlaskConical />
-                    Data Simulasi ·{" "}
+                    {props.demoMode ? "Data Simulasi" : "Akun toko"} ·{" "}
                     {data.plan.weather?.source === "Open-Meteo"
                         ? "Bogor · Live"
                         : "Bogor"}
@@ -253,7 +307,7 @@ function Workspace(props: Props & { entry: Entry | null }) {
                     <EntryPage
                         {...props}
                         entry={entry}
-                        parent={index === 5 ? "Tanya AI" : titles[index]}
+                        parent={titles[index]}
                         busy={loading}
                         serverError={error}
                         save={act}
@@ -261,9 +315,14 @@ function Workspace(props: Props & { entry: Entry | null }) {
                 ) : (
                     <>
                         <div className="pageTitle row wrap">
-                            <h1>{index === 5 ? "Tanya AI" : titles[index]}</h1>
+                            <h1>{titles[index]}</h1>
                             {cashier ? (
                                 <a href="/profile">Profil Kasir</a>
+                            ) : index === 4 ? (
+                                <Link className="button" href="/pos/menu">
+                                    <Store />
+                                    Kelola Menu
+                                </Link>
                             ) : index === 0 ? (
                                 <>
                                     <span className="summary">

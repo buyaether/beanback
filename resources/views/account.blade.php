@@ -5,15 +5,15 @@ $back=match($page){'team/create','settings/store'=>'/settings','forgot-password'
 @endphp
 @section('title',$title)
 @section('body')
-<div class="access">
+<div @class(['access', 'store-settings' => in_array($page, ['settings', 'settings/store'])])>
 <section class="stack">
 <a href="{{ $page === 'login' ? route('landing') : $back }}">← Kembali</a>
 <div class="label">{{ auth()->user()?->role ?? 'BeanBack · Operasional kafe' }}</div>
 @if(in_array($page,['settings','settings/store']))
 <h1>Pengaturan toko</h1>
-<div class="settings-links stack">
+<div class="settings-links">
 @foreach(['settings'=>'Kelola Pegawai','settings/store'=>'Kelola Toko'] as $url=>$label)
-<a href="/{{ $url }}" @if($page===$url) aria-current="page" @endif>{{ $label }} <span aria-hidden="true">→</span></a>
+<a href="/{{ $url }}" @if($page===$url) aria-current="page" @endif>{{ $label }}</a>
 @endforeach
 </div>
 @else
@@ -21,9 +21,17 @@ $back=match($page){'team/create','settings/store'=>'/settings','forgot-password'
 @endif
 @guest
 <p>Pantau stok, catat penjualan, dan tinjau rencana belanja kafe Anda.</p>
+@if(config('beanback.demo'))
 <a class="button yellow" href="/dashboard">Coba Demo Tanpa Login →</a>
 <small>Demo memakai data simulasi terpisah. Perubahan demo tidak masuk ke akun Anda.</small>
+@endif
 @else
+@if($page==='profile')
+<div class="profile-preview">
+    <span aria-hidden="true">{{ Str::of(auth()->user()->name)->squish()->explode(' ')->take(2)->map(fn($part) => mb_substr($part, 0, 1))->implode('') }}</span>
+    <img alt="Pratinjau foto profil" @if(auth()->user()->avatar) src="/profile/photo" @else hidden @endif>
+</div>
+@endif
 <p>{{ auth()->user()->email }}</p>
 @endguest
 </section>
@@ -39,9 +47,16 @@ $back=match($page){'team/create','settings/store'=>'/settings','forgot-password'
 @empty<p>Belum ada pegawai. Pilih Tambah anggota untuk membuat akun Manager atau Kasir.</p>@endforelse
 @else
 @if($page==='settings/store')<h2>Kelola Toko</h2>@endif
-<form class="stack" method="post" action="/{{ match($page){'settings/store'=>'settings','team/create'=>'team','password.reset'=>'reset-password',default=>$page} }}">
+<form class="stack" @if($page==='profile') enctype="multipart/form-data" @endif method="post" action="/{{ match($page){'settings/store'=>'settings','team/create'=>'team','password.reset'=>'reset-password',default=>$page} }}">
 @csrf
 @if($page==='password.reset')<input type="hidden" name="token" value="{{ request()->route('token') }}">@endif
+@if($page==='profile')
+@if(auth()->user()->avatar)
+<label class="inline"><input type="checkbox" name="remove_photo" value="1"> Hapus foto profil</label>
+@endif
+<label>Foto profil<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
+<small>JPG, PNG atau WebP hingga 2 MB dan 4096 × 4096 piksel. Bagian tengah foto akan digunakan.</small>
+@endif
 @if(in_array($page,['profile','team/create']))
 <label>Nama<input required maxlength="80" name="name" value="{{ old('name',$page==='profile'?auth()->user()->name:'') }}"></label>
 @endif

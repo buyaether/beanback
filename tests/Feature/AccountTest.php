@@ -29,6 +29,18 @@ class AccountTest extends TestCase
         $this->post('/login', $credentials)->assertRedirect('/command-center');
     }
 
+    public function test_private_profile_photo(): void
+    {
+        $owner = User::factory()->create()->refresh();
+        $this->actingAs($owner)->post('/profile', ['name'=>'Ayu','photo'=>\Illuminate\Http\UploadedFile::fake()->image('foto.png', 400, 300)])->assertRedirect('/dashboard');
+        $image = $this->get('/profile/photo')->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->assertSame([192,192], array_slice(getimagesizefromstring($image->getContent()),0,2));
+        $this->actingAs(User::factory()->create()->refresh())->get('/profile/photo')->assertNotFound();
+        $this->actingAs($owner)->post('/profile', ['name'=>'Ayu','photo'=>'invalid'])->assertSessionHasErrors('photo');
+        $this->post('/profile', ['name'=>'Ayu','remove_photo'=>1])->assertRedirect();
+        $this->get('/profile/photo')->assertNotFound();
+    }
+
     public function test_public_registration_is_closed(): void
     {
         $this->get('/register')->assertNotFound();
@@ -82,6 +94,8 @@ class AccountTest extends TestCase
         $this->get('/pos')->assertOk()->assertDontSee('Dairy Lokal B');
         $this->get('/dashboard')->assertForbidden();
         $this->get('/api/orders')->assertForbidden();
+        $this->get('/pos/menu')->assertForbidden();
+        $this->post('/demo', ['action' => 'deleteMenu'])->assertForbidden();
         $this->post('/demo', ['action' => 'sale', 'cart' => [1], 'version' => $shop->state()['version']])->assertRedirect();
         $this->actingAs($owner)->get('/dashboard')->assertSee('Rp30.000');
         $this->post('/team/'.$staff->id.'/toggle')->assertRedirect();

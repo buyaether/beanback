@@ -26,8 +26,8 @@
 <small>Untuk kafe dan bakery</small>
 <h1>Belanja bahan<br>tanpa <em>menebak.</em></h1>
 <p>BeanBack menghitung kebutuhan dari penjualan dan stok, lalu membandingkan harga pemasok. Anda yang menyetujui pesanan.</p>
-<a class="pill demo" href="{{ $home }}">@guest Coba Demo Tanpa Login @else Buka aplikasi @endguest <span aria-hidden="true">→</span></a>
-@guest<div class="note">Data Simulasi · Tanpa pembelian nyata</div>@endguest
+<a class="pill demo" href="{{ config('beanback.demo') ? $home : '/login' }}">{{ config('beanback.demo') ? 'Coba Demo Tanpa Login' : 'Masuk ke toko' }} <span aria-hidden="true">→</span></a>
+@if(config('beanback.demo'))<div class="note">Data Simulasi · Tanpa pembelian nyata</div>@endif
 </div>
 <div class="stage">
 <figure>

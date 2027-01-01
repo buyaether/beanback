@@ -31,6 +31,7 @@ Route::middleware(StoreAccess::class)->group(function () {
         foreach (['profile', 'settings', 'settings/store', 'team/create'] as $page) {
             Route::get('/'.$page, 'page')->name($page);
         }
+        Route::get('/profile/photo', 'photo');
         Route::post('/profile', 'profile');
         Route::post('/settings', 'settings');
         Route::post('/team', 'member');
@@ -38,11 +39,13 @@ Route::middleware(StoreAccess::class)->group(function () {
         Route::post('/logout', 'logout');
     });
     Route::post('/api/chat', App\Http\Controllers\ChatController::class)->middleware('throttle:10,1');
-    foreach (['/command-center', '/chat', '/inventory', '/suppliers', '/orders', '/pos'] as $path) {
+    foreach (['/command-center', '/chat', '/inventory', '/suppliers', '/orders', '/pos', '/pos/menu'] as $path) {
         Route::get($path, [DemoController::class, 'show'])->defaults('section', $path)->block();
     }
 
     $forms = [
+        '/pos/menu/create' => ['/pos/menu', 'createMenu'],
+        '/pos/menu/{menu}/edit' => ['/pos/menu', 'editMenu'],
         '/inventory/{batch}/edit' => ['/inventory', 'editBatch'],
         '/inventory/create' => ['/inventory', 'batch'],
         '/suppliers/create' => ['/suppliers', 'supplier'],
@@ -55,7 +58,7 @@ Route::middleware(StoreAccess::class)->group(function () {
     foreach ($forms as $url => [$section, $form]) {
         Route::get($url, [DemoController::class, 'show'])
             ->defaults('section', $section)->defaults('form', $form)
-            ->whereNumber(['supplier', 'item', 'batch'])->whereUuid('order')->block();
+            ->whereNumber(['supplier', 'item', 'batch', 'menu'])->whereUuid('order')->block();
     }
 
     Route::get('/api/sales/preview', [DemoController::class, 'preview']);

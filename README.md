@@ -88,6 +88,22 @@ Tekan Tanya AI di kanan bawah halaman operasional. Panel mempertahankan percakap
 
 Di Stok & Batch, pilih pensil untuk membuka /inventory/{batch}/edit. Isi sisa fisik dalam L, kg atau pcs dan batas pakai. Simpan melalui POST /demo dengan aksi editBatch, id, version, qty dan expiry. Nilai nol menandai batch habis. Aksi deleteBatch dengan id dan version mengosongkan stok dan menyembunyikan batch setelah konfirmasi. Keduanya mencatat perubahan di riwayat stok dan audit, serta menandai draf aktif sebagai usang. Kasir tidak memiliki akses ke koreksi stok.
 
+## Kelola Menu
+
+Jalankan `php artisan migrate` saat memperbarui instalasi lama. Dari Kasir Mini, pilih Kelola Menu (`/pos/menu`). Owner, Manager dan pengguna demo dapat membuka halaman tambah (`/pos/menu/create`) atau edit (`/pos/menu/{menu}/edit`). Kasir hanya dapat menjual menu aktif.
+
+POST `/demo` menggunakan version dan action. Aksi createMenu dan editMenu menerima name, price dalam rupiah, category, photo (indeks foto bawaan 0–7 atau -1 untuk ilustrasi) serta recipe (takaran bulat per porsi dalam mL, g atau pcs sesuai urutan bahan). editMenu dan deleteMenu menerima id menu. Penghapusan mengarsipkan menu dan menjaga riwayat transaksi. Perubahan menu membuat draf pengadaan aktif menjadi usang.
+
+GET `/api/menu` mengembalikan menu aktif dalam urutan slot. Setiap baris berisi nama, harga, resep, faktor hujan, kategori, ID, slot permanen dan indeks foto. Kirim cart sesuai urutan menu aktif terbaru. Pratinjau penjualan memerlukan satu jumlah untuk setiap menu aktif.
+
 ## Akses toko
 
 Pendaftaran publik ditutup. Administrator dapat menjalankan `php artisan beanback:owner` di terminal server untuk membuat Owner toko baru. Owner masuk di `/login`, lalu memilih ikon Pengaturan toko di ujung kanan navigasi untuk mengelola pegawai atau mengubah nama toko.
+
+## Foto profil dan audit
+
+Jalankan `php artisan migrate` dan aktifkan ekstensi PHP GD untuk foto profil. Halaman /profile menyimpan foto persegi 192 px. PO & Audit Log menampilkan identitas saat aktivitas terjadi. API audit menambahkan pelaku sebagai elemen kelima setiap baris dan CSV menambah kolom Pelaku. Data lama tanpa identitas ditandai Pelaku belum tercatat.
+
+## Mode akses
+
+`DEMO_MODE=false` mewajibkan login untuk akses operasional serta menutup reset demo, pemulihan katalog awal dan simulasi penjualan. Mode ini mempertahankan isi toko, termasuk data contoh. Pengiriman tetap simulasi. Untuk membuka kembali demo, gunakan `DEMO_MODE=true` lalu jalankan `php artisan config:clear`.

@@ -98,9 +98,43 @@ class AccountController extends Controller
         return $status === Password::PASSWORD_RESET ? redirect('/login')->with('status', 'Kata sandi diperbarui. Silakan masuk.') : back()->withErrors(['email' => 'Tautan tidak valid. Minta tautan baru.']);
     }
 
+    public function photo(Request $r)
+    {
+        $avatar = $r->user()->avatar;
+        abort_unless($avatar, 404);
+
+        return response(base64_decode($avatar), 200, [
+            'Content-Type' => 'image/jpeg',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
     public function profile(Request $r)
     {
-        $r->user()->update($r->validate(['name' => 'required|string|max:80']));
+        $values = $r->validate([
+            'name' => 'required|string|max:80',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048|dimensions:max_width=4096,max_height=4096',
+        ], ['photo.*' => 'Pilih JPG, PNG atau WebP maksimal 2 MB dan 4096 × 4096 piksel.']);
+        $user = $r->user();
+        if ($file = $r->file('photo')) {
+            $image = @imagecreatefromstring($file->get());
+            if (! $image) {
+                return back()->withInput()->withErrors(['photo' => 'Foto tidak terbaca. Pilih gambar lain.']);
+            }
+            $w = imagesx($image);
+            $h = imagesy($image);
+            $side = min($w, $h);
+            $thumb = imagecreatetruecolor(192, 192);
+            imagefill($thumb, 0, 0, 0xffffff);
+            imagecopyresampled($thumb, $image, 0, 0, intdiv($w-$side, 2), intdiv($h-$side, 2), 192, 192, $side, $side);
+            ob_start();
+            imagejpeg($thumb, null, 88);
+            $user->avatar = base64_encode(ob_get_clean());
+        } elseif ($r->boolean('remove_photo')) {
+            $user->avatar = null;
+        }
+        $user->name = $values['name'];
+        $user->save();
 
         return redirect($r->user()->role === 'Kasir' ? '/pos' : '/dashboard');
     }
@@ -148,6 +182,10 @@ class AccountController extends Controller
             $trend[Carbon::parse($sale->sold_at)->tz('Asia/Jakarta')->toDateString()] += $sale->total;
         }
         $best = $shop->table('sale_lines')->whereIn('sale_id', $sales->select('id'))->selectRaw('menu, sum(quantity) as qty')->groupBy('menu')->orderByDesc('qty')->limit(3)->get();
+        $names = $shop->table('menu_items')->pluck('name', 'slot');
+        foreach ($best as $line) {
+            $line->name = $names[$line->menu];
+        }
         $low = $urgent = [];
         foreach ($s['materials'] as $i => $m) {
             $qty = 0;

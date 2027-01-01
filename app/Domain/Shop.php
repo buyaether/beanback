@@ -65,7 +65,9 @@ final class Shop
 
     public function audit(string $event, ?string $mission = null, ?string $po = null): void
     {
-        $this->add('audit_logs', compact('mission', 'po', 'event') + ['created_at' => now()]);
+        $user = auth()->user();
+        $actor = $user ? "Akun #{$user->id} · {$user->name} ({$user->role})" : 'Demo anonim';
+        $this->add('audit_logs', compact('mission', 'po', 'event', 'actor') + ['created_at' => now()]);
     }
 
     public function seed(): void
@@ -78,7 +80,7 @@ final class Shop
         $this->add('incoming_batches', ['po' => self::uuid(), 'line' => 0, 'item' => 0, 'ordered' => 2000, 'received' => 0, 'eta' => self::day()->toDateString()]);
         $this->resetCatalog();
         foreach (Demo::MENU as $slot => [$name,$price,$recipe]) {
-            $this->add('menu_items', compact('slot', 'name', 'price') + ['rain' => $slot === 0 ? 10 : 0]);
+            $this->add('menu_items', compact('slot', 'name', 'price') + ['category' => ($slot < 4 ? 'Kopi' : ($slot < 6 ? 'Pastry' : 'Paket Promo')), 'photo' => $slot, 'rain' => $slot === 0 ? 10 : 0]);
             foreach ($recipe as $item => $quantity) {
                 if ($quantity) {
                     $this->add('recipes', ['menu' => $slot, 'item' => $item, 'quantity' => $quantity]);
@@ -108,9 +110,17 @@ final class Shop
         }
     }
 
+    // Keranjang mengikuti urutan menu aktif. Transaksi dan resep memakai slot permanen.
+    public function cartBySlot(array $cart, bool $exact = false): array
+    {
+        $slots = $this->table('menu_items')->where('archived', false)->orderBy('slot')->pluck('slot')->all();
+        Demo::check(count($cart) <= count($slots) && (! $exact || count($cart) === count($slots)), 'Menu berubah. Muat ulang kasir.');
+        return array_combine(array_slice($slots, 0, count($cart)), $cart);
+    }
+
     public function recordSale(array $cart, $time, bool $historical = false): void
     {
-        $prices = $this->table('menu_items')->pluck('price', 'slot');
+        $prices = $this->table('menu_items')->where('archived', false)->pluck('price', 'slot');
         $total = 0;
         foreach ($cart as $menu => $quantity) {
             Demo::check(isset($prices[$menu]), 'Menu tidak ditemukan.');
@@ -215,7 +225,16 @@ final class Shop
 
     public function logs(string $query = ''): array
     {
-        return $this->table('audit_logs')->when($query !== '', fn ($q) => $q->whereRaw('lower(event) like ?', ['%'.mb_strtolower($query).'%']))->latest('id')->get()->map(fn ($r) => [Carbon::parse($r->created_at)->tz('Asia/Jakarta')->format('d/m H:i'), $r->event, $r->mission, $r->po])->all();
+        $needle = '%'.mb_strtolower($query).'%';
+
+        return $this->table('audit_logs')
+            ->when($query !== '', fn ($q) => $q->where(fn ($filter) => $filter
+                ->whereRaw('lower(event) like ?', [$needle])
+                ->orWhereRaw('lower(actor) like ?', [$needle])))
+            ->latest('id')->get()->map(fn ($r) => [
+                Carbon::parse($r->created_at)->tz('Asia/Jakarta')->format('d/m/Y H:i'),
+                $r->event, $r->mission, $r->po, $r->actor ?? 'Pelaku belum tercatat',
+            ])->all();
     }
 
     public function activeBatches(): Builder
@@ -234,12 +253,16 @@ final class Shop
         $suppliers = $this->table('suppliers')->orderBy('slot')->get()->map(fn ($s) => [$s->name, $s->city, $s->lead, $s->shipping, ($catalog[$s->slot] ?? collect())->map(fn ($c) => [$c->item, $c->price, $c->minimum, $c->pack, $c->id])->all(), (bool) $s->available, $s->category,$s->contact,$s->district])->all();
         $incoming = $this->table('incoming_batches')->whereColumn('received', '<', 'ordered')->orderBy('id')->get()->map(fn ($l) => [$l->item, $l->ordered - $l->received, $l->eta])->all();
         $menu = [];
-        foreach ($this->table('menu_items')->orderBy('slot')->get() as $m) {
-            $menu[] = [$m->name, $m->price, array_fill(0, count($items), 0), $m->rain];
+        foreach ($this->table('menu_items')->where('archived', false)->orderBy('slot')->get() as $m) {
+            $menu[$m->slot] = [$m->name, $m->price, array_fill(0, count($items), 0), $m->rain, $m->category, $m->id, $m->slot, $m->photo];
         }
         foreach ($this->table('recipes')->get() as $r) {
+            if (! isset($menu[$r->menu])) {
+                continue;
+            }
             $menu[$r->menu][2][$r->item] = $r->quantity;
         }
+        $menu = array_values($menu);
         $start = self::day()->subDays(7);
         $first = $this->table('pos_sales')->min('sold_at');
         $historyDays = $first ? min(7, (int) Carbon::parse($first)->tz('Asia/Jakarta')->startOfDay()->diffInDays(self::day())) : 0;

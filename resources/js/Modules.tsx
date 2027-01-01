@@ -14,6 +14,7 @@ import {
     Modal,
     Art,
     MenuArt,
+    menuCategories,
     SupplierArt,
     Lines,
     rp,
@@ -260,51 +261,54 @@ export function Inventory({ items, data, today, menu, act }: Page) {
             {modal === "2" && (
                 <section className="paper pad stack">
                     <h2>Gunakan stok hampir basi</h2>
-                    {menu.slice(6).map(([name, , recipe]) => {
-                        const urgent = rows.filter(
-                            (r) => recipe[r.i] && r.status === "Hampir basi",
-                        );
-                        const max = Math.min(
-                            ...recipe.map((q, i) =>
-                                q
-                                    ? Math.floor(stock(data, today, i) / q)
-                                    : Infinity,
-                            ),
-                        );
-                        return (
-                            <div key={name} className="row ruled wrap">
-                                <div>
-                                    <b>{name}</b>
-                                    <small>
-                                        {recipeText(data, items, recipe)}
-                                    </small>
-                                    <small>
-                                        {urgent.length
-                                            ? "Prioritaskan " +
-                                              urgent
-                                                  .map((r) => "#" + r.code)
-                                                  .join(", ")
-                                            : "Tidak ada bahan mendesak"}{" "}
-                                        · Maks. {max} paket
-                                    </small>
+                    {menu
+                        .filter((m) => m[4] === "Paket Promo")
+                        .map(([name, , recipe]) => {
+                            const urgent = rows.filter(
+                                (r) =>
+                                    recipe[r.i] && r.status === "Hampir basi",
+                            );
+                            const max = Math.min(
+                                ...recipe.map((q, i) =>
+                                    q
+                                        ? Math.floor(stock(data, today, i) / q)
+                                        : Infinity,
+                                ),
+                            );
+                            return (
+                                <div key={name} className="row ruled wrap">
+                                    <div>
+                                        <b>{name}</b>
+                                        <small>
+                                            {recipeText(data, items, recipe)}
+                                        </small>
+                                        <small>
+                                            {urgent.length
+                                                ? "Prioritaskan " +
+                                                  urgent
+                                                      .map((r) => "#" + r.code)
+                                                      .join(", ")
+                                                : "Tidak ada bahan mendesak"}{" "}
+                                            · Maks. {max} paket
+                                        </small>
+                                    </div>
+                                    {max > 0 && (
+                                        <Link
+                                            className="button dark"
+                                            href="/pos?promo=1"
+                                        >
+                                            Buka Paket Promo
+                                        </Link>
+                                    )}
                                 </div>
-                                {max > 0 && (
-                                    <Link
-                                        className="button dark"
-                                        href="/pos?promo=1"
-                                    >
-                                        Buka Paket Promo
-                                    </Link>
-                                )}
-                            </div>
-                        );
-                    })}
+                            );
+                        })}
                 </section>
             )}
         </div>
     );
 }
-export function Suppliers({ data, act, items }: Page) {
+export function Suppliers({ demoMode, data, act, items }: Page) {
     const [popup, set] = useState(""),
         [id, select] = useState(0),
         [entry, edit] = useState<number[]>();
@@ -320,10 +324,10 @@ export function Suppliers({ data, act, items }: Page) {
                     <Link className="button yellow" href="/command-center">
                         Rencanakan ulang
                     </Link>
-                    <button onClick={() => set("Reset katalog")}>
+                    {demoMode && <button onClick={() => set("Reset katalog")}>
                         <RotateCcw />
                         Reset katalog
-                    </button>
+                    </button>}
 
                     <Link className="button dark" href="/suppliers/create">
                         <Plus />
@@ -515,8 +519,8 @@ export function Orders({ data, items, act }: Page) {
             .toLowerCase()
             .includes(search.trim().toLowerCase());
     const [query, setQuery] = useState("");
-    const filtered = data.log.filter(([, event]) =>
-        event.toLowerCase().includes(query.toLowerCase()),
+    const filtered = data.log.filter(([, event, , , actor]) =>
+        [event, actor].join(" ").toLowerCase().includes(query.toLowerCase()),
     );
     function open(i: number) {
         setIds((v) => [...v.filter((x) => x !== i), i].slice(-2));
@@ -571,16 +575,19 @@ export function Orders({ data, items, act }: Page) {
                             type="search"
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
-                            placeholder="Nama bahan, kode PO, atau peristiwa"
+                            placeholder="Nama pegawai, menu, bahan, kode batch atau PO"
                         />
                     </label>
                 )}
                 {audit ? (
                     filtered.length ? (
-                        filtered.map(([date, event], i) => (
-                            <div key={i} className="row ruled">
-                                <code>{date}</code>
-                                {event}
+                        filtered.map(([date, event, , , actor], i) => (
+                            <div key={i} className="row ruled wrap">
+                                <div style={{ overflowWrap: "anywhere" }}>
+                                    <strong>{event}</strong>
+                                    <div>{actor}</div>
+                                </div>
+                                <code>{date} WIB</code>
                             </div>
                         ))
                     ) : (
@@ -718,7 +725,7 @@ export function Orders({ data, items, act }: Page) {
         </div>
     );
 }
-export function Pos({ data, items, menu, act, today, role }: Page) {
+export function Pos({ demoMode, data, items, menu, act, today, role }: Page) {
     const [cart, setCart] = useState(menu.map(() => 0));
     const [category, setCategory] = useState(
         location.search.includes("promo=1") ? 3 : 0,
@@ -768,17 +775,15 @@ export function Pos({ data, items, menu, act, today, role }: Page) {
         <div className="pos">
             <div className="stack">
                 <div className="inline wrap">
-                    {["Semua", "Kopi", "Pastry", "Paket Promo"].map(
-                        (name, i) => (
-                            <button
-                                key={name}
-                                aria-pressed={category === i}
-                                onClick={() => setCategory(i)}
-                            >
-                                {name}
-                            </button>
-                        ),
-                    )}
+                    {["Semua", ...menuCategories].map((name, i) => (
+                        <button
+                            key={name}
+                            aria-pressed={category === i}
+                            onClick={() => setCategory(i)}
+                        >
+                            {name}
+                        </button>
+                    ))}
                 </div>
                 <div
                     className="pos-catalog stack"
@@ -786,18 +791,26 @@ export function Pos({ data, items, menu, act, today, role }: Page) {
                     role="region"
                     aria-label="Daftar produk dan transaksi"
                 >
+                    {!menu.some(
+                        (m) =>
+                            !category || m[4] === menuCategories[category - 1],
+                    ) && <p>Belum ada menu di kategori ini.</p>}
                     <div className="cards">
                         {menu.map(
                             ([name, price, recipe], i) =>
                                 (!category ||
                                     category ===
-                                        (i < 4 ? 1 : i < 6 ? 2 : 3)) && (
+                                        menuCategories.indexOf(menu[i][4]) +
+                                            1) && (
                                     <button
                                         className="paper product"
                                         key={name}
                                         onClick={() => change(i, 1)}
                                     >
-                                        <MenuArt name={name} recipe={recipe} />
+                                        <MenuArt
+                                            photo={menu[i][7]}
+                                            recipe={recipe}
+                                        />
                                         <b>{name}</b>
                                         <code>{rp(price)}</code>
                                         <small>
@@ -906,14 +919,17 @@ export function Pos({ data, items, menu, act, today, role }: Page) {
                 >
                     Catat Pesanan
                 </button>
-                {role !== "Kasir" && (
-                    <>
-                        <button onClick={() => act("simulate")}>
-                            Simulasi 10 Transaksi
-                        </button>
-                        <small>Simulasi mencatat 10 pesanan Americano.</small>
-                    </>
-                )}
+                {demoMode && role !== "Kasir" &&
+                    menu.some((m) => m[6] === 2 && m[0] === "Americano") && (
+                        <>
+                            <button onClick={() => act("simulate")}>
+                                Simulasi 10 Transaksi
+                            </button>
+                            <small>
+                                Simulasi mencatat 10 pesanan Americano.
+                            </small>
+                        </>
+                    )}
                 {!!low.length && (
                     <div className="notice">
                         Stok menipis · {low.join(", ")}.{" "}
@@ -926,5 +942,94 @@ export function Pos({ data, items, menu, act, today, role }: Page) {
                 )}
             </aside>
         </div>
+    );
+}
+
+export function MenuManager({ menu, items, data, act }: Page) {
+    const [selected, setSelected] = useState<number | null>(null);
+    const target = menu.find((m) => m[5] === selected);
+    const [term, setTerm] = useState("");
+    const visible = menu.filter((m) =>
+        m[0].toLowerCase().includes(term.trim().toLowerCase()),
+    );
+    return (
+        <section className="paper pad stack menu-manager">
+            <div className="row wrap">
+                <input
+                    type="search"
+                    aria-label="Cari menu"
+                    placeholder="Cari nama menu"
+                    value={term}
+                    onChange={(e) => setTerm(e.target.value)}
+                />
+                <Link className="button yellow" href="/pos/menu/create">
+                    <Plus />
+                    Tambah Menu
+                </Link>
+            </div>
+            {!visible.length && (
+                <p>
+                    {menu.length
+                        ? "Menu tidak ditemukan. Coba kata lain."
+                        : "Belum ada menu. Pilih Tambah Menu untuk mulai."}
+                </p>
+            )}
+            {visible.map(([name, price, recipe, , category, id, , photo]) => (
+                <div className="row wrap ruled" key={id}>
+                    <div className="inline" style={{ flex: "1 1 320px" }}>
+                        <div style={{ width: 84, flexShrink: 0 }}>
+                            <MenuArt
+                                key={photo}
+                                photo={photo}
+                                recipe={recipe}
+                            />
+                        </div>
+                        <div style={{ overflowWrap: "anywhere" }}>
+                            <h3>{name}</h3>
+                            <b>{rp(price)}</b> · {category}
+                            <small>{recipeText(data, items, recipe)}</small>
+                        </div>
+                    </div>
+                    <div className="inline">
+                        <Link
+                            className="button"
+                            aria-label={"Edit " + name}
+                            href={`/pos/menu/${id}/edit`}
+                        >
+                            <Pencil />
+                            Edit
+                        </Link>
+                        <button
+                            aria-label={"Hapus " + name}
+                            onClick={() => setSelected(id)}
+                        >
+                            <Trash2 />
+                            Hapus
+                        </button>
+                    </div>
+                </div>
+            ))}
+            {target && (
+                <Modal open title="Hapus menu?" close={() => setSelected(null)}>
+                    <p>
+                        <strong>{target[0]}</strong> akan dihapus dari Kasir
+                        Mini dan perencanaan berikutnya. Riwayat transaksi tetap
+                        tersimpan.
+                    </p>
+                    <div className="inline">
+                        <button onClick={() => setSelected(null)}>Batal</button>
+                        <button
+                            className="dark"
+                            onClick={() => {
+                                setSelected(null);
+                                act("deleteMenu", { id: target[5] });
+                            }}
+                        >
+                            Hapus
+                        </button>
+                    </div>
+                </Modal>
+            )}
+        </section>
     );
 }

@@ -1546,7 +1546,8 @@ html[data-keyboard] details::details-content {
     }
 }
 
-.pageTitle a[href="/command-center"] { display: inline-flex; }
+.pageTitle a[href="/command-center"], .pageTitle a[href="/pos/menu"], main:has(.menu-manager) .pageTitle a { display: inline-flex; }
+.menu-manager input[type="search"] { width: min(100%, 320px); }
 
 .chat-launch {
     position: fixed;
@@ -1667,10 +1668,34 @@ body:has(.chat-launch) main { padding-bottom: 96px; }
     }
 }
 
+.access.store-settings {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 760px;
+    margin: clamp(20px, 4vw, 48px) auto;
+    gap: 20px;
+}
+.store-settings > section:first-child {
+    padding-top: 0;
+    gap: 12px;
+}
+.store-settings h1 { font-size: clamp(32px, 5vw, 56px); }
+.store-settings > section:first-child p {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+}
+.settings-links {
+    order: 1;
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    width: 100%;
+}
 .settings-links a {
     display: flex;
-    justify-content: space-between;
-    padding: 14px 18px;
+    justify-content: center;
+    text-align: center;
+    padding: 13px clamp(10px, 3vw, 20px);
     border-radius: 14px;
     background: white;
     font-weight: 700;
@@ -1682,4 +1707,61 @@ body:has(.chat-launch) main { padding-bottom: 96px; }
 @media (max-width: 1180px) {
     .top .meta:has(a[href="/settings"]) button span { display: none; }
     .top .meta:has(a[href="/settings"]) button { width: 44px; padding: 0; }
+}
+
+dialog[aria-label="Akun"] { width: min(410px, 94vw); }
+.account-summary {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    background: var(--color-cream-paper);
+    border-radius: 18px;
+    color: #57544c;
+}
+.account-summary > span {
+    display: grid;
+    place-items: center;
+    flex: 0 0 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--color-marigold);
+    color: #191918;
+    font-weight: 800;
+}
+.account-summary strong {
+    display: block;
+    font-size: 18px;
+    color: #191918;
+    overflow-wrap: anywhere;
+}
+.account-summary + .ruled > * { flex: 1; }
+
+.profile-photo { width: 84px; height: 84px; border-radius: 50%; flex-shrink: 0; object-fit: cover; }
+.account-summary .profile-photo { width: 48px; height: 48px; }
+.top .profile-photo { width: 30px; height: 30px; }
+.portalBody label:has(input[name="remove_photo"]) { display: flex; align-items: center; }
+.portalBody input[name="remove_photo"] { width: 18px; height: 18px; }
+
+.profile-preview {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: clamp(108px, 12vw, 152px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--color-marigold);
+    box-shadow: 0 0 0 4px white, var(--shadow-paper);
+    font-size: clamp(32px, 4vw, 52px);
+    font-weight: 800;
+    text-transform: uppercase;
+}
+.profile-preview img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+    background: white;
 }

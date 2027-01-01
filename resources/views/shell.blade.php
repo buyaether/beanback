@@ -11,6 +11,6 @@
 </head>
 <body>
 @auth<form hidden id="logout" action="/logout" method="post">@csrf</form>@endauth
-<div id="portal-navigation" data-role="{{ auth()->user()?->role }}"></div>
+<div id="portal-navigation" data-photo="{{ auth()->user()?->avatar ? 1 : 0 }}" data-name="{{ auth()->user()?->name }}" data-role="{{ auth()->user()?->role }}"></div>
 <main class="portalBody" @if($errors->any() || request()->has('days')) data-instant @endif>@yield('body')</main>
 </body></html>
