@@ -284,7 +284,7 @@ export function Command({ data, act, items, role }: Page) {
                     </button>
                 </div>
                 <div className="tabs">
-                    {["Persetujuan", "Jejak Agen", "Perubahan DB"].map(
+                    {["Persetujuan", "Perubahan DB"].map(
                         (name, i) => (
                             <button
                                 aria-pressed={tab === i}
@@ -324,8 +324,6 @@ export function Command({ data, act, items, role }: Page) {
                             <Timeline plan={p} />
                         </div>
                     ) : tab === 1 ? (
-                        <Timeline plan={p} />
-                    ) : tab === 2 ? (
                         <div className="stack">
                             <h3>Aktivitas sesi demo</h3>
                             {data.log.length ? (
