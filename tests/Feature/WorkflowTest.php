@@ -105,6 +105,20 @@ class WorkflowTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_gemini_probe_requires_key_and_checks_tool(): void
+    {
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::sequence()
+            ->push([], 429)
+            ->push(['candidates' => [['content' => ['parts' => [['functionCall' => ['name' => 'evaluate_moq_and_waste']]]]]]])]);
+        $this->artisan('beanback:test-gemini')->assertFailed();
+        Http::assertNothingSent();
+        config(['beanback.gemini.key' => 'test', 'beanback.gemini.model' => 'test']);
+        $this->artisan('beanback:test-gemini')->assertFailed();
+        $this->artisan('beanback:test-gemini')->expectsOutputToContain('evaluate_moq_and_waste')->assertSuccessful();
+        Http::assertSentCount(2);
+        $this->assertDatabaseCount('purchase_orders', 0);
+    }
+
     public function test_tool_failure_retry_and_restrictions(): void
     {
         config(['beanback.gemini.key' => 'test', 'beanback.gemini.model' => 'test']);

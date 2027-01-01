@@ -69,3 +69,14 @@ Lihat [PRD](md/PRD_BeanBack.md), [alur](md/FLOW.md) dan [arsitektur](md/TECH.md)
 Jalankan migrasi dengan `php artisan migrate` dan bangun aset dengan `npm run build`. Buka /login untuk mencoba demo atau mendaftar sebagai Owner. /dashboard membaca transaksi toko dalam WIB. Akun baru memakai data awal sintetis dan menyimpan perubahan lintas sesi. Demo anonim hanya terikat sesi. Owner menambahkan staf melalui /settings. Setiap anggota memiliki email unik dan satu toko.
 
 Untuk pemulihan kata sandi, atur APP_URL ke alamat aplikasi yang benar serta MAIL_MAILER dan pengirim sesuai penyedia email. Pengiriman melalui log dan array dinonaktifkan di luar tes agar tautan pemulihan tidak masuk log. Jalankan tes notifikasi tiruan dengan php artisan test --filter=AccountTest.
+
+## Uji Google AI Studio
+
+Isi `GEMINI_API_KEY` di `.env` lokal dari [Google AI Studio](https://aistudio.google.com/apikey). Jika `GEMINI_MODEL` kosong, BeanBack memakai `gemini-3.1-flash-lite`. Jalankan dari folder `beanback` dengan basis data lokal yang sudah dimigrasi.
+
+```sh
+php artisan config:clear
+php artisan beanback:test-gemini
+```
+
+Perintah kedua memakai kuota satu permintaan dengan data sintetis dan menampilkan alat serta durasi jika berhasil. Untuk uji aplikasi, buat misi baru dengan kebutuhan positif dan periksa sumber Gemini di Jejak Agen. Draf awal demo memakai simulasi.
