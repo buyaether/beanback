@@ -8,6 +8,10 @@
 @vite('resources/css/landing.css')
 </head>
 <body>
+<svg class="wave" viewBox="0 0 1440 600" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="roast"><stop stop-color="#88491f"/><stop offset=".82" stop-color="#32201d"/></linearGradient></defs>
+    <path fill="url(#roast)" d="M0 0H1440V115C1290 118 1350 285 1110 207S840 205 650 355S190 660 0 529Z"/>
+</svg>
 @php($home = auth()->user()?->role === 'Kasir' ? '/pos' : '/dashboard')
 <header>
 <nav>
@@ -29,21 +33,7 @@
 <a class="pill demo" href="{{ config('beanback.demo') ? $home : '/login' }}">{{ config('beanback.demo') ? 'Coba Demo Tanpa Login' : 'Masuk ke toko' }} <span aria-hidden="true">→</span></a>
 @if(config('beanback.demo'))<div class="note">Data Simulasi · Tanpa pembelian nyata</div>@endif
 </div>
-<div class="stage">
-<figure>
-<img src="/menu/paket-pagi-hujan.webp" alt="Paket Pagi Hujan dari menu BeanBack" fetchpriority="high">
-<figcaption>Paket Pagi Hujan</figcaption>
-</figure>
-<aside>
-<small>Data Simulasi</small>
-<h2>Order Slip</h2>
-<div>Periode <b>4 hari</b></div>
-<div>Susu <b>14 L</b></div>
-<div>Pemasok <b>3</b></div>
-<strong>Rp2.006.000</strong>
-<mark>Menunggu tinjauan</mark>
-</aside>
-</div>
+<img class="stage" src="/espresso.webp" alt="" fetchpriority="high" width="1254" height="1254">
 </section>
 <section id="alur">
 <h2>Dari kasir ke pemasok.</h2>

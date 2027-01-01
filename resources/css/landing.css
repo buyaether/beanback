@@ -15,12 +15,9 @@ body {
         sans-serif;
 }
 header {
-    position: sticky;
-    top: 0;
-    background: #faf8f0df;
-    backdrop-filter: blur(20px);
+    position: relative;
+    color: white;
     z-index: 2;
-    border-bottom: 1px solid #19191815;
 }
 nav,
 section {
@@ -30,8 +27,7 @@ section {
 nav,
 footer,
 .brand,
-.pill,
-aside div {
+.pill {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -65,14 +61,15 @@ a:hover {
 }
 .hero {
     display: grid;
-    grid-template-columns: 52% 48%;
+    grid-template-columns: 48% 48%;
     align-items: center;
     min-height: clamp(640px, 85svh, 880px);
-    padding: 70px 0;
+    gap: 4%;
+    position: relative;
+    padding: 80px 0 50px;
 }
 small,
-figcaption,
-aside div,
+
 .note {
     font:
         500 13px/1.6 "IBM Plex Mono",
@@ -121,70 +118,25 @@ span {
     color: #615e54;
     font-size: 12px;
 }
-.stage {
-    position: relative;
-    aspect-ratio: 1.12;
-    container-type: inline-size;
+.wave {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: clamp(490px, 65svh, 640px);
+    pointer-events: none;
 }
-figure,
-aside,
+nav .pill { background: #ffe4b7; color: #382119; }
+.intro { padding-top: 98px; }
+h1 { color: #42251a; font-size: clamp(40px, 4.65vw, 68px); }
+.stage {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 18px 18px #36140633);
+}
 article {
     background: white;
-    box-shadow:
-        0 14px 45px #48290018,
-        0 2px 5px #48290014;
-}
-figure {
-    margin: 0;
-    width: 78%;
-    padding: 2.5%;
-    rotate: -6deg;
-    position: absolute;
-    left: 6%;
-    top: 2%;
-}
-figure img,
-article img {
-    width: 100%;
-    aspect-ratio: 1.1;
-    object-fit: cover;
-    display: block;
-}
-figcaption {
-    padding-top: 3%;
-    font-size: clamp(11px, 2.6cqw, 16px);
-}
-aside {
-    position: absolute;
-    right: 3%;
-    bottom: 0;
-    width: 45%;
-    rotate: 6deg;
-    padding: 4%;
-    background: #fffef9;
-}
-aside small,
-aside div,
-mark {
-    font-size: 2.65cqw;
-}
-aside h2 {
-    font-size: 5.7cqw;
-    margin: 1cqw 0 2cqw;
-    padding-bottom: 2cqw;
-    border-bottom: 1px dashed #aaa;
-}
-strong {
-    display: block;
-    border-top: 1px dashed #aaa;
-    margin: 2cqw 0;
-    padding-top: 1cqw;
-    font-size: 4.6cqw;
-}
-mark {
-    background: #fff0a4;
-    padding: 1cqw 2cqw;
-    font-weight: 700;
+    box-shadow: 0 14px 45px #48290018;
 }
 #alur {
     padding-top: 45px;
@@ -226,7 +178,9 @@ footer {
     .hero {
         padding: 46px 0;
     }
+    .wave { height: min(92vw, 430px); }
     .intro {
+        padding-top: 0;
         text-align: center;
     }
     .intro p,
@@ -238,6 +192,8 @@ footer {
         width: min(100%, 490px);
         margin: auto;
     }
+    .stage { width: min(75vw, 370px); }
+    .hero { gap: 20px; padding-top: 25px; }
     h1 {
         font-size: min(10.6vw, 64px);
     }
@@ -273,18 +229,32 @@ footer {
         scale: 0.96;
     }
 }
-@keyframes recede {
-    to {
-        transform: translateY(12%) scale(0.88);
-        opacity: 0.25;
-    }
+@keyframes pour {
+    from { transform: scaleY(0); }
+    to { transform: scaleY(1); }
+}
+@keyframes ripple {
+    33% { d: path("M0 0H1440V130C1270 115 1330 226 1080 178S855 245 665 348S200 620 0 553Z"); }
+    67% { d: path("M0 0H1440V108C1320 150 1290 305 1140 228S800 177 630 368S165 645 0 502Z"); }
 }
 @media (prefers-reduced-motion: no-preference) {
     html {
         scroll-behavior: smooth;
     }
+    .wave {
+        --pour-duration: 1600ms;
+        transform-origin: top;
+        animation: pour var(--pour-duration) cubic-bezier(.36,.04,.22,1) both;
+    }
+    .wave path {
+        animation: ripple 9s ease-in-out infinite;
+        animation-delay: var(--pour-duration);
+    }
+    header {
+        animation: arrive 360ms 650ms backwards;
+    }
     .pill {
-        transition: scale 0.25s;
+        transition: scale 160ms;
     }
     .pill:hover {
         scale: 1.035;
@@ -294,12 +264,11 @@ footer {
         scale: 0.97;
     }
     .intro > *,
-    figure,
-    aside {
+    .stage {
         animation: arrive 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
     }
     h1,
-    figure {
+    .stage {
         animation-delay: 0.08s;
     }
     .intro p {
@@ -309,15 +278,7 @@ footer {
     .note {
         animation-delay: 0.23s;
     }
-    aside {
-        animation-delay: 0.34s;
-    }
     @supports (animation-timeline: view()) {
-        .stage {
-            animation: recede linear both;
-            animation-timeline: view();
-            animation-range: exit 0% exit 100%;
-        }
         #alur h2,
         article {
             animation: arrive linear both;
