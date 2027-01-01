@@ -20,6 +20,17 @@ class DemoTest extends TestCase
         $this->withCredentials()->withCookie(config('session.cookie'), session()->getId());
     }
 
+    public function test_chat_handles_provider_failure(): void
+    {
+        $this->get('/chat')->assertOk();
+        $this->postJson('/api/chat', ['question' => ' '])->assertUnprocessable();
+        $this->postJson('/api/chat', ['question' => 'stok'])->assertOk()->assertJsonPath('source', 'Simulasi lokal');
+        config(['beanback.gemini.key' => 'fixture']);
+        Http::fakeSequence()->push(['candidates' => [['content' => ['parts' => [['text' => 'Jawaban uji']]]]]])->pushStatus(503);
+        $this->postJson('/api/chat', ['question' => 'stok'])->assertOk()->assertJsonPath('answer', 'Jawaban uji');
+        $this->postJson('/api/chat', ['question' => 'lagi'])->assertStatus(503);
+    }
+
     private function value(string $key)
     {
         return data_get(Shop::active()->state(), $key);

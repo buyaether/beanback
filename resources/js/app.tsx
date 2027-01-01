@@ -11,6 +11,7 @@ import {
     FlaskConical,
 } from "lucide-react";
 import { Modal, SelectionLine, type Props, type Page } from "./ui";
+import { Chat, ChatPanel } from "./Chat";
 import { Command } from "./Command";
 import { Inventory, Suppliers, Orders, Pos } from "./Modules";
 import { EntryPage, formTitles, type Entry } from "./EntryPage";
@@ -164,8 +165,8 @@ if (portal)
 
 function Workspace(props: Props & { entry: Entry | null }) {
     const { path, data, entry } = props;
-    const index = paths.indexOf(path);
-    const Current = [Command, Inventory, Suppliers, Orders, Pos][index];
+    const index = path === "/chat" ? 5 : paths.indexOf(path);
+    const Current = [Command, Inventory, Suppliers, Orders, Pos, Chat][index];
     const [modal, setModal] = useState("");
     const [message, setMessage] = useState("");
     const [showMessage, setShowMessage] = useState(false);
@@ -174,7 +175,11 @@ function Workspace(props: Props & { entry: Entry | null }) {
     const [error, setError] = useState("");
     useEffect(() => {
         document.title =
-            (entry ? formTitles[entry.form] : titles[index]) + " · BeanBack";
+            (entry
+                ? formTitles[entry.form]
+                : index === 5
+                  ? "Tanya AI"
+                  : titles[index]) + " · BeanBack";
     }, [index, entry]);
     useEffect(() => {
         if (showMessage && !loading) {
@@ -246,7 +251,7 @@ function Workspace(props: Props & { entry: Entry | null }) {
                     <EntryPage
                         {...props}
                         entry={entry}
-                        parent={titles[index]}
+                        parent={index === 5 ? "Tanya AI" : titles[index]}
                         busy={loading}
                         serverError={error}
                         save={act}
@@ -254,16 +259,21 @@ function Workspace(props: Props & { entry: Entry | null }) {
                 ) : (
                     <>
                         <div className="pageTitle row wrap">
-                            <h1>{titles[index]}</h1>
+                            <h1>{index === 5 ? "Tanya AI" : titles[index]}</h1>
                             {cashier ? (
                                 <a href="/profile">Profil Kasir</a>
                             ) : index === 0 ? (
-                                <span className="summary">
-                                    {data.plan.days} hari ·{" "}
-                                    {data.plan.groups.length} pemasok · Anggaran{" "}
-                                    Rp{data.plan.budget.toLocaleString("id-ID")}
-                                </span>
-                            ) : index !== 4 ? (
+                                <>
+                                    <span className="summary">
+                                        {data.plan.days} hari ·{" "}
+                                        {data.plan.groups.length} pemasok ·
+                                        Anggaran Rp
+                                        {data.plan.budget.toLocaleString(
+                                            "id-ID",
+                                        )}
+                                    </span>
+                                </>
+                            ) : index !== 4 && index !== 5 ? (
                                 <Link className="button" href="/pos">
                                     <Store />
                                     Kasir Mini <ArrowUpRight />
@@ -283,6 +293,9 @@ function Workspace(props: Props & { entry: Entry | null }) {
                     </>
                 )}
             </main>
+            {!cashier && !entry && index !== 5 && (
+                <ChatPanel key={path + data.version} />
+            )}
             <Modal
                 open={modal === "reset"}
                 title="Reset Demo?"

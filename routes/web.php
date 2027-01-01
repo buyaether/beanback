@@ -28,7 +28,8 @@ Route::middleware(StoreAccess::class)->group(function () {
         Route::post('/team/{member}/toggle', 'toggle');
         Route::post('/logout', 'logout');
     });
-    foreach (['/', '/inventory', '/suppliers', '/orders', '/pos'] as $path) {
+    Route::post('/api/chat', App\Http\Controllers\ChatController::class)->middleware('throttle:10,1');
+    foreach (['/', '/chat', '/inventory', '/suppliers', '/orders', '/pos'] as $path) {
         Route::get($path, [DemoController::class, 'show'])->defaults('section', $path)->block();
     }
 

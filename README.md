@@ -80,3 +80,6 @@ php artisan beanback:test-gemini
 ```
 
 Perintah kedua memakai kuota satu permintaan dengan data sintetis dan menampilkan alat serta durasi jika berhasil. Untuk uji aplikasi, buat misi baru dengan kebutuhan positif dan periksa sumber Gemini di Jejak Agen. Draf awal demo memakai simulasi.
+## Tanya AI
+
+Tekan Tanya AI di kanan bawah halaman operasional. Panel mempertahankan percakapan saat ditutup dan dibuka kembali pada halaman yang sama. Halaman /chat juga tetap tersedia. POST /api/chat menerima question (maksimal 1.000 karakter) dan history opsional berisi hingga empat pasangan question dan answer. Respons memuat answer dan source. Akses Kasir dibatasi. Tanpa GEMINI_API_KEY, simulasi lokal menampilkan stok, anggaran atau pemasok. Dengan Gemini aktif, ringkasan data toko dan percakapan dikirim ke Gemini. Kegagalan layanan menghasilkan 503. Chat tidak mengubah data toko.
