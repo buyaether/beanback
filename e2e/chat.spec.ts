@@ -6,6 +6,17 @@ test("Tanya AI dalam mode simulasi lokal", async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
         await page.goto("http://127.0.0.1:8129/command-center");
         const launch = page.getByRole("button", { name: "Tanya AI" });
+        if (width === 360) {
+            await page.mouse.move(320, 856);
+            await page.mouse.down();
+            await page.mouse.move(40, 500, { steps: 8 });
+            await page.mouse.up();
+            await expect(page.getByLabel("Pertanyaanmu")).toBeHidden();
+            const moved = await launch.boundingBox();
+            expect(moved!.x).toBe(16);
+            await page.evaluate(() => window.scrollBy(0, 400));
+            expect(await launch.boundingBox()).toEqual(moved);
+        }
         await launch.click();
         await expect(page.getByLabel("Pertanyaanmu")).toBeFocused();
         await expect(page).toHaveURL(/command-center$/);

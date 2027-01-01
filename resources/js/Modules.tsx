@@ -38,7 +38,7 @@ function baseUnit(data: Page["data"], i: number) {
 function recipeText(data: Page["data"], items: string[], recipe: number[]) {
     return recipe
         .map((q, i) =>
-            q ? items[i] + " " + number(q) + " " + baseUnit(data, i) : "",
+            q ? items[i] + " " + number(q) + "\u00a0" + baseUnit(data, i) : "",
         )
         .filter(Boolean)
         .join(" · ");
@@ -77,16 +77,22 @@ export function Inventory({ items, data, today, menu, act }: Page) {
     return (
         <div className="stack inventory">
             <div className="row wrap">
-                <div className="inline wrap">
-                    {["Stok & Batch", "Resep (BOM)", "Promo"].map((name, i) => (
-                        <button
-                            key={name}
-                            aria-pressed={modal === String(i) || (!modal && !i)}
-                            onClick={() => setModal(String(i))}
-                        >
-                            {name}
-                        </button>
-                    ))}
+                <div className="inventory-tools">
+                    <div className="inventory-tabs">
+                        {["Stok & Batch", "Resep (BOM)", "Promo"].map(
+                            (name, i) => (
+                                <button
+                                    key={name}
+                                    aria-pressed={
+                                        modal === String(i) || (!modal && !i)
+                                    }
+                                    onClick={() => setModal(String(i))}
+                                >
+                                    {name}
+                                </button>
+                            ),
+                        )}
+                    </div>
                     <Link className="button yellow" href="/command-center">
                         Buat Misi Restock
                     </Link>
@@ -106,7 +112,7 @@ export function Inventory({ items, data, today, menu, act }: Page) {
             {(!modal || modal === "0") && (
                 <section className="paper pad stack">
                     <div className="row wrap">
-                        <div className="inline wrap">
+                        <div className="inline wrap stock-filters">
                             {[
                                 "Semua",
                                 "Aman",
@@ -324,10 +330,12 @@ export function Suppliers({ demoMode, data, act, items }: Page) {
                     <Link className="button yellow" href="/command-center">
                         Rencanakan ulang
                     </Link>
-                    {demoMode && <button onClick={() => set("Reset katalog")}>
-                        <RotateCcw />
-                        Reset katalog
-                    </button>}
+                    {demoMode && (
+                        <button onClick={() => set("Reset katalog")}>
+                            <RotateCcw />
+                            Reset katalog
+                        </button>
+                    )}
 
                     <Link className="button dark" href="/suppliers/create">
                         <Plus />
@@ -424,7 +432,10 @@ export function Suppliers({ demoMode, data, act, items }: Page) {
                                     Stok Habis / Slot Penuh
                                 </label>
                                 {list.map((row) => (
-                                    <div key={row[0]} className="row ruled">
+                                    <div
+                                        key={row[0]}
+                                        className="row ruled catalog-line"
+                                    >
                                         <div>
                                             <b>{items[row[0]]}</b>
                                             <small>
@@ -813,16 +824,23 @@ export function Pos({ demoMode, data, items, menu, act, today, role }: Page) {
                                         />
                                         <b>{name}</b>
                                         <code>{rp(price)}</code>
-                                        <small>
-                                            {recipeText(data, items, recipe)}
-                                        </small>
-                                        {recipe.some(
-                                            (q, k) => q > stock(data, today, k),
-                                        ) && (
-                                            <small className="notice">
-                                                Bahan kurang
+                                        <div className="product-details">
+                                            <small>
+                                                {recipeText(
+                                                    data,
+                                                    items,
+                                                    recipe,
+                                                )}
                                             </small>
-                                        )}
+                                            {recipe.some(
+                                                (q, k) =>
+                                                    q > stock(data, today, k),
+                                            ) && (
+                                                <small className="notice">
+                                                    Bahan kurang
+                                                </small>
+                                            )}
+                                        </div>
                                         <Plus />
                                     </button>
                                 ),
@@ -919,7 +937,8 @@ export function Pos({ demoMode, data, items, menu, act, today, role }: Page) {
                 >
                     Catat Pesanan
                 </button>
-                {demoMode && role !== "Kasir" &&
+                {demoMode &&
+                    role !== "Kasir" &&
                     menu.some((m) => m[6] === 2 && m[0] === "Americano") && (
                         <>
                             <button onClick={() => act("simulate")}>

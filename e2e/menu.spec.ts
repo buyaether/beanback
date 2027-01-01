@@ -14,6 +14,15 @@ test("Foto menu Kasir Mini dan filter kategori", async ({ page }) => {
             await page.evaluate(() => document.documentElement.scrollWidth),
         ).toBeLessThanOrEqual(width);
         await expect(photos.first()).toBeVisible();
+        const chat = await page.locator(".chat-launch").boundingBox();
+        expect(chat!.x + chat!.width).toBeCloseTo(width - 16, 0);
+        expect(chat!.y + chat!.height).toBe(880);
+        await expect(page.locator(".mobile-meta")).toHaveCount(0);
+        const prices = page.locator(".product code");
+        expect((await prices.nth(0).boundingBox())!.y).toBeCloseTo(
+            (await prices.nth(1).boundingBox())!.y,
+            0,
+        );
         const panel = page.locator(".pos > aside");
         if (width >= 1024) {
             const catalog = page.locator(".pos-catalog");

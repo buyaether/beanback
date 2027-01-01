@@ -170,6 +170,7 @@ export function Chat() {
 export function ChatPanel() {
     const panel = useRef<HTMLElement>(null);
     const trigger = useRef<HTMLButtonElement>(null);
+    const start = useRef({ x: 0, y: 0, moved: false });
     return (
         <>
             <button
@@ -178,6 +179,41 @@ export function ChatPanel() {
                 popoverTarget="assistant"
                 aria-label="Tanya AI"
                 title="Tanya AI"
+                onPointerDown={(e) => {
+                    if (!e.isPrimary || e.button !== 0) return;
+                    start.current = {
+                        x: e.clientX,
+                        y: e.clientY,
+                        moved: false,
+                    };
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                }}
+                onPointerMove={(e) => {
+                    const button = e.currentTarget;
+                    if (!e.isPrimary || !button.hasPointerCapture(e.pointerId))
+                        return;
+                    const drag = start.current;
+                    if (
+                        !drag.moved &&
+                        Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8
+                    )
+                        return;
+                    drag.moved = true;
+                    button.dataset.side =
+                        e.clientX > window.innerWidth / 2 ? "right" : "left";
+                    button.style.setProperty(
+                        "--chat-bottom",
+                        window.innerHeight -
+                            e.clientY -
+                            button.offsetHeight / 2 +
+                            "px",
+                    );
+                }}
+                onClick={(e) => {
+                    if (start.current.moved && e.detail !== 0)
+                        e.preventDefault();
+                    start.current.moved = false;
+                }}
             >
                 <MessagesSquare />
                 <span>Tanya AI</span>

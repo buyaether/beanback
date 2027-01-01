@@ -9,7 +9,6 @@ import {
     Menu,
     Store,
     ArrowUpRight,
-    FlaskConical,
 } from "lucide-react";
 import { Modal, SelectionLine, type Props, type Page } from "./ui";
 import { Chat, ChatPanel } from "./Chat";
@@ -32,7 +31,13 @@ function usePointerMotion() {
 document.addEventListener("pointerdown", usePointerMotion, true);
 document.addEventListener("pointermove", usePointerMotion, true);
 
-const paths = ["/command-center", "/inventory", "/suppliers", "/orders", "/pos"];
+const paths = [
+    "/command-center",
+    "/inventory",
+    "/suppliers",
+    "/orders",
+    "/pos",
+];
 const titles = [
     "Command Center",
     "Stok & Batch",
@@ -84,10 +89,14 @@ function Navbar({
             })}
         </>
     );
-    const photo = hasPhoto ? <img className="profile-photo" src="/profile/photo" alt="" /> : null;
+    const photo = hasPhoto ? (
+        <img className="profile-photo" src="/profile/photo" alt="" />
+    ) : null;
     const account = role ? (
         <>
-            <a className="button" href="/profile">Profil</a>
+            <a className="button" href="/profile">
+                Profil
+            </a>
             <button type="submit" form="logout">
                 Keluar
             </button>
@@ -142,7 +151,12 @@ function Navbar({
                         <div className="inline guest-links">{account}</div>
                     )}
                     {role === "Owner" && (
-                        <a href="/settings" className="button circle" aria-label="Pengaturan toko" title="Pengaturan toko">
+                        <a
+                            href="/settings"
+                            className="button circle"
+                            aria-label="Pengaturan toko"
+                            title="Pengaturan toko"
+                        >
                             <Settings />
                         </a>
                     )}
@@ -160,10 +174,17 @@ function Navbar({
                 )}
                 {panel === "account" && role && (
                     <div className="account-summary">
-                        {photo ?? <span aria-hidden="true">
-                            {accountName?.trim().split(/\s+/).slice(0, 2)
-                                .map((word) => Array.from(word)[0]).join("").toUpperCase()}
-                        </span>}
+                        {photo ?? (
+                            <span aria-hidden="true">
+                                {accountName
+                                    ?.trim()
+                                    .split(/\s+/)
+                                    .slice(0, 2)
+                                    .map((word) => Array.from(word)[0])
+                                    .join("")
+                                    .toUpperCase()}
+                            </span>
+                        )}
                         <div>
                             <strong>{accountName}</strong>
                             <div>Peran · {role}</div>
@@ -175,10 +196,14 @@ function Navbar({
         </>
     );
 }
-const preview = document.querySelector<HTMLImageElement>(".profile-preview img");
+const preview = document.querySelector<HTMLImageElement>(
+    ".profile-preview img",
+);
 const picker = document.querySelector<HTMLInputElement>('input[name="photo"]');
 if (preview && picker) {
-    const remove = document.querySelector<HTMLInputElement>('input[name="remove_photo"]');
+    const remove = document.querySelector<HTMLInputElement>(
+        'input[name="remove_photo"]',
+    );
     const saved = preview.getAttribute("src");
     let url: string | undefined;
     function refreshPreview(image: HTMLImageElement, input: HTMLInputElement) {
@@ -190,15 +215,18 @@ if (preview && picker) {
         if (src) image.src = src;
         else image.removeAttribute("src");
     }
-    preview.onerror = () => { preview.hidden = true; };
+    preview.onerror = () => {
+        preview.hidden = true;
+    };
     picker.onchange = () => {
         if (remove) remove.checked = false;
         refreshPreview(preview, picker);
     };
-    if (remove) remove.onchange = () => {
-        if (remove.checked) picker.value = "";
-        refreshPreview(preview, picker);
-    };
+    if (remove)
+        remove.onchange = () => {
+            if (remove.checked) picker.value = "";
+            refreshPreview(preview, picker);
+        };
 }
 
 const portal = document.getElementById("portal-navigation");
@@ -296,13 +324,6 @@ function Workspace(props: Props & { entry: Entry | null }) {
                 reset={() => setModal("reset")}
             />
             <main key={[path, entry?.form, entry?.id, entry?.item].join("/")}>
-                <div className="mobile-meta">
-                    <FlaskConical />
-                    {props.demoMode ? "Data Simulasi" : "Akun toko"} ·{" "}
-                    {data.plan.weather?.source === "Open-Meteo"
-                        ? "Bogor · Live"
-                        : "Bogor"}
-                </div>
                 {entry ? (
                     <EntryPage
                         {...props}
@@ -316,34 +337,39 @@ function Workspace(props: Props & { entry: Entry | null }) {
                     <>
                         <div className="pageTitle row wrap">
                             <h1>{titles[index]}</h1>
-                            {cashier ? (
-                                <a href="/profile">Profil Kasir</a>
-                            ) : index === 4 ? (
-                                <Link className="button" href="/pos/menu">
-                                    <Store />
-                                    Kelola Menu
-                                </Link>
-                            ) : index === 0 ? (
-                                <>
-                                    <span className="summary">
-                                        {data.plan.days} hari ·{" "}
-                                        {data.plan.groups.length} pemasok ·
-                                        Anggaran Rp
-                                        {data.plan.budget.toLocaleString(
-                                            "id-ID",
-                                        )}
-                                    </span>
-                                </>
-                            ) : index !== 4 && index !== 5 ? (
-                                <Link className="button" href="/pos">
-                                    <Store />
-                                    Kasir Mini <ArrowUpRight />
-                                </Link>
-                            ) : (
-                                <Link className="button" href="/command-center">
-                                    Misi <ArrowUpRight />
-                                </Link>
-                            )}
+                            <div className="page-tools">
+                                {cashier ? (
+                                    <a href="/profile">Profil Kasir</a>
+                                ) : index === 4 ? (
+                                    <Link className="button" href="/pos/menu">
+                                        <Store />
+                                        Kelola Menu
+                                    </Link>
+                                ) : index === 0 ? (
+                                    <>
+                                        <span className="summary">
+                                            {data.plan.days} hari ·{" "}
+                                            {data.plan.groups.length} pemasok ·
+                                            Anggaran Rp
+                                            {data.plan.budget.toLocaleString(
+                                                "id-ID",
+                                            )}
+                                        </span>
+                                    </>
+                                ) : index !== 4 && index !== 5 ? (
+                                    <Link className="button" href="/pos">
+                                        <Store />
+                                        Kasir Mini <ArrowUpRight />
+                                    </Link>
+                                ) : (
+                                    <Link
+                                        className="button"
+                                        href="/command-center"
+                                    >
+                                        Misi <ArrowUpRight />
+                                    </Link>
+                                )}
+                            </div>
                         </div>
                         {error && (
                             <p role="alert" className="notice">
@@ -357,6 +383,7 @@ function Workspace(props: Props & { entry: Entry | null }) {
             {!cashier && !entry && index !== 5 && (
                 <ChatPanel key={path + data.version} />
             )}
+
             <Modal
                 open={modal === "reset"}
                 title="Reset Demo?"

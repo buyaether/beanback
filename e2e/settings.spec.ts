@@ -25,6 +25,9 @@ for (const width of [360, 1023, 1024, 1440]) {
         }
         async function checkAccount() {
             const trigger = page.getByRole("button", { name: "Menu akun" });
+            const brand = await page.locator(".top .brand").boundingBox();
+            const account = await trigger.boundingBox();
+            expect(brand!.x + brand!.width).toBeLessThanOrEqual(account!.x);
             await trigger.click();
             const dialog = page.getByRole("dialog", { name: "Akun" });
             await expect(dialog.locator("strong")).toHaveText(process.env.BEANBACK_TEST_NAME ?? "Owner");

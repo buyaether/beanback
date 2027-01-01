@@ -3,6 +3,9 @@
 @import "@fontsource/ibm-plex-mono/latin-500.css";
 @import "./mobile-navigation.css";
 @theme {
+    --radius-panel: 24px;
+    --radius-inner: 16px;
+    --radius-field: 14px;
     --font-sans: "Plus Jakarta Sans Variable", sans-serif;
     --font-mono: "IBM Plex Mono", monospace;
     --color-cream-paper: #faf8f0;
@@ -288,7 +291,7 @@ main {
 .paper,
 dialog {
     background: white;
-    border-radius: 24px;
+    border-radius: var(--radius-panel);
     box-shadow: var(--shadow-paper);
 }
 .mission {
@@ -311,7 +314,7 @@ select,
     background: white;
     padding: 12px 16px;
     width: 100%;
-    border-radius: 30px;
+    border-radius: var(--radius-field);
     font-weight: 500;
     min-height: 46px;
     margin-top: 9px;
@@ -319,7 +322,6 @@ select,
 textarea {
     resize: vertical;
     min-height: 94px;
-    border-radius: 16px;
     line-height: 1.6;
 }
 .money,
@@ -405,7 +407,7 @@ input[type="checkbox"] {
 .strip {
     background: #f8f7f2;
     padding: 10px 12px 10px 16px;
-    border-radius: 16px;
+    border-radius: var(--radius-inner);
     margin: 22px 0 10px;
     font-size: 13px;
     font-weight: 600;
@@ -461,7 +463,7 @@ summary::-webkit-details-marker {
 .art {
     width: 62px;
     height: 56px;
-    border-radius: 16px;
+    border-radius: var(--radius-inner);
     background: #f7f5ed;
     padding: 2px;
 }
@@ -471,7 +473,7 @@ summary::-webkit-details-marker {
 .notice {
     border: 1px solid var(--color-blush-border);
     padding: 13px 16px;
-    border-radius: 16px;
+    border-radius: var(--radius-inner);
     background: #fffaf8;
 }
 .slip-content > .notice {
@@ -517,7 +519,7 @@ summary::-webkit-details-marker {
 .trace summary {
     padding: 12px;
     border: 1px solid #eee;
-    border-radius: 14px;
+    border-radius: var(--radius-field);
     font-weight: 700;
 }
 dialog {
@@ -525,7 +527,7 @@ dialog {
     border: none;
     width: min(520px, 94vw);
     max-height: 90dvh;
-    border-radius: 32px;
+    border-radius: var(--radius-panel);
     overflow: auto;
     overflow-wrap: anywhere;
 }
@@ -540,7 +542,7 @@ dialog.drawer {
     margin-right: 0;
     max-height: 100dvh;
     height: 100dvh;
-    border-radius: 30px 0 0 30px;
+    border-radius: var(--radius-panel) 0 0 var(--radius-panel);
 }
 dialog.wide {
     width: min(1100px, 95vw);
@@ -565,7 +567,7 @@ dialog.wide {
     width: 100%;
     height: auto;
     aspect-ratio: 4 / 3;
-    border-radius: 14px;
+    border-radius: var(--radius-field);
     margin-bottom: 6px;
     background: #faf8f0;
 }
@@ -607,7 +609,7 @@ dialog.wide {
     bottom: 20px;
     left: 50%;
     transform: translateX(-50%);
-    border-radius: 22px;
+    border-radius: var(--radius-inner);
     background: #222;
     color: white;
     padding: 12px 22px;
@@ -647,18 +649,14 @@ dialog.wide {
     .top {
         height: 68px;
     }
-    .top .brand {
-        position: absolute;
-        left: 50%;
-        transform: translateX(-50%);
-    }
+
     .workspace,
     .pos {
         grid-template-columns: 1fr;
     }
     main {
-        max-width: 800px;
-        padding-inline: 20px;
+        max-width: 100%;
+        padding-inline: 16px;
     }
     .workspace > aside {
         display: contents;
@@ -673,7 +671,7 @@ dialog.wide {
     }
     .mission h2,
     .mission > label:first-of-type,
-    .yellow,
+    .mission .yellow,
     .mission .ruled {
         grid-column: 1/-1;
     }
@@ -704,7 +702,7 @@ dialog.wide {
         padding: 0;
     }
     main {
-        padding: 0 14px 48px;
+        padding: 0 16px 48px;
     }
     .top {
         padding-inline: 14px;
@@ -790,24 +788,7 @@ dialog.wide {
         margin-left: 0;
     }
 }
-.mobile-meta {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    color: #636360;
-    padding-top: 14px;
-}
 @media (max-width: 1023px) {
-    .mobile-meta {
-        display: flex;
-        gap: 6px;
-        justify-content: center;
-        align-items: center;
-        color: #636360;
-        font-size: 12px;
-        padding-top: 14px;
-    }
     .pageTitle {
         margin-top: 16px;
     }
@@ -833,8 +814,8 @@ dialog.wide {
     }
 }
 .entry {
-    max-width: 780px;
-    margin: 38px auto;
+    max-width: 760px;
+    margin: 24px auto;
 }
 .entry .back-link {
     display: inline-flex;
@@ -879,7 +860,7 @@ dialog.wide {
 }
 @media (max-width: 640px) {
     .entry {
-        margin: 12px 0;
+        margin: 16px auto;
     }
     .entry-grid {
         grid-template-columns: 1fr;
@@ -918,7 +899,6 @@ dialog.wide {
 }
 .paper {
     border: 1px solid #e5e7eb;
-    border-radius: 20px;
 }
 .pad {
     padding: 22px;
@@ -1012,6 +992,7 @@ dialog.wide {
     .product {
         padding: 14px;
     }
+    .product .product-details small { font-size: 12px; }
     .product b {
         overflow-wrap: anywhere;
     }
@@ -1060,9 +1041,6 @@ dialog.wide {
 }
 
 .portalBody {
-    max-width: 1264px;
-    margin: auto;
-    padding-inline: 32px;
     overflow-wrap: anywhere;
 }
 .brand img {
@@ -1080,7 +1058,7 @@ dialog.wide {
     grid-template-columns: 1fr 1fr;
     align-items: start;
     max-width: 950px;
-    margin: 9vh auto;
+    margin: clamp(20px, 4vw, 48px) auto;
     gap: 16px 8%;
 }
 .access-context {
@@ -1094,7 +1072,7 @@ dialog.wide {
 }
 .access .paper {
     padding: 32px;
-    border-radius: 32px;
+    border-radius: var(--radius-panel);
 }
 .access form a {
     font-weight: 700;
@@ -1111,8 +1089,8 @@ dialog.wide {
     gap: 8px;
 }
 .board {
-    margin-top: 36px;
-    gap: 22px;
+    margin-top: 24px;
+    gap: 20px;
 }
 .board h1 {
     margin: 10px 0;
@@ -1193,11 +1171,11 @@ dialog.wide {
     .portalBody {
         padding-inline: 16px;
     }
-    .metrics {
-        gap: 10px;
+    .board, .dashGrid, .metrics {
+        gap: 14px;
     }
     .metrics a {
-        padding: 14px;
+        padding: 16px;
     }
     .metrics strong {
         font-size: 17px;
@@ -1507,7 +1485,7 @@ html[data-keyboard] details::details-content {
     min-height: 72px;
 }
 .top {
-    padding-inline: max(16px, calc((100% - 1200px) / 2));
+    padding-inline: max(32px, calc((100% - 1200px) / 2));
 }
 .top .meta {
     justify-content: flex-end;
@@ -1531,11 +1509,6 @@ html[data-keyboard] details::details-content {
     .top nav {
         gap: clamp(12px, 1.4vw, 24px);
     }
-    .mobile-meta {
-        float: right;
-        padding-top: 0;
-        margin-left: 24px;
-    }
 }
 @media (max-width: 1023px) {
     .top .guest-links {
@@ -1553,13 +1526,32 @@ html[data-keyboard] details::details-content {
 .pageTitle a[href="/command-center"], .pageTitle a[href="/pos/menu"], main:has(.menu-manager) .pageTitle a { display: inline-flex; }
 .menu-manager input[type="search"] { width: min(100%, 320px); }
 
+.page-tools {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+}
 .chat-launch {
     position: fixed;
     z-index: 4;
-    right: 20px;
-    bottom: calc(20px + env(safe-area-inset-bottom));
-    border-radius: 99px;
-    box-shadow: 0 4px 18px #241c0b24;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: clamp(max(16px, env(safe-area-inset-bottom)), var(--chat-bottom, 20px), calc(100dvh - 64px - env(safe-area-inset-top)));
+    min-height: 48px;
+    font-size: 14px;
+    box-shadow: 0 4px 18px #241c0b30;
+    touch-action: none;
+    user-select: none;
+}
+.chat-launch[data-side="left"] {
+    right: auto;
+    left: max(16px, env(safe-area-inset-left));
+}
+#app:has(.chat-launch) main { padding-bottom: max(88px, calc(72px + env(safe-area-inset-bottom))); }
+@media (max-width: 1023px) {
+    .chat-launch span { display: none; }
+    .chat-launch { width: 48px; height: 48px; padding: 0; }
 }
 #assistant {
     position: fixed;
@@ -1567,7 +1559,7 @@ html[data-keyboard] details::details-content {
     margin: 0;
     width: min(410px, 92vw);
     border: 0;
-    border-radius: 24px 0 0 24px;
+    border-radius: var(--radius-panel) 0 0 var(--radius-panel);
     height: 100dvh;
     background: white;
     color: inherit;
@@ -1610,7 +1602,7 @@ html[data-keyboard] details::details-content {
 #assistant textarea {
     resize: none;
     font-size: 16px;
-    border-radius: 14px;
+    border-radius: var(--radius-field);
 }
 #assistant textarea:focus {
     border-color: #191918;
@@ -1627,21 +1619,19 @@ html[data-keyboard] details::details-content {
 #assistant .chat-feed button {
     text-align: left;
     white-space: normal;
-    border-radius: 14px;
+    border-radius: var(--radius-field);
 }
 #assistant [role="log"] p:first-child {
     background: #faf8f0;
-    border-radius: 16px;
+    border-radius: var(--radius-inner);
     padding: 12px 16px;
     align-self: flex-end;
 }
 @media(max-width: 640px) {
-    .chat-launch span { display: none; }
-    .chat-launch { width: 48px; height: 48px; padding: 0; right: 12px; }
     #assistant::backdrop { background: #19191822; }
     body:has(#assistant:popover-open) { overflow: hidden; }
 }
-body:has(.chat-launch) main { padding-bottom: 96px; }
+
 
 @media (min-width: 1024px) and (min-height: 480px) {
     #app:has(main > .pos) {
@@ -1662,13 +1652,7 @@ body:has(.chat-launch) main { padding-bottom: 96px; }
         flex: 1;
         padding-bottom: 16px;
     }
-    main:has(> .pos) > .mobile-meta {
-        position: absolute;
-        right: 32px;
-        top: 24px;
-    }
     main:has(> .pos) > .pageTitle {
-        margin-right: 170px;
         flex: none;
     }
     .pos, .pos > .stack, .pos-catalog {
@@ -1686,7 +1670,7 @@ body:has(.chat-launch) main { padding-bottom: 96px; }
         overscroll-behavior: contain;
     }
     .pos-catalog {
-        padding: 5px 10px 16px 5px;
+        padding: 5px 10px 80px 5px;
         margin: -5px -10px 0 -5px;
     }
     .pos > aside {
@@ -1725,7 +1709,7 @@ body:has(.chat-launch) main { padding-bottom: 96px; }
     justify-content: center;
     text-align: center;
     padding: 13px clamp(10px, 3vw, 20px);
-    border-radius: 14px;
+    border-radius: var(--radius-field);
     background: white;
     font-weight: 700;
 }
@@ -1793,4 +1777,62 @@ dialog[aria-label="Akun"] { width: min(410px, 94vw); }
     object-fit: cover;
     border-radius: inherit;
     background: white;
+}
+
+/* Jaga jarak antarkontrol dan sejajarkan isi kartu dalam satu baris. */
+.catalog-line > .inline { flex: none; }
+.catalog-line > div:first-child, .product-details { overflow-wrap: anywhere; }
+.inventory-tools, .inventory-tabs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.pos .product {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    justify-items: start;
+    border-radius: var(--radius-inner);
+    overflow-wrap: anywhere;
+}
+.product .menu-photo { margin: 0; border-radius: 12px; }
+.product .product-details { width: 100%; }
+.board .metrics a { display: flex; flex-direction: column; gap: 6px; justify-content: space-between; }
+@media (max-width: 640px) {
+    .board { margin-top: 16px; }
+    .board .metrics a { border-radius: var(--radius-inner); }
+    .page-tools { gap: 6px; }
+
+    .inventory-tools {
+        display: grid;
+        width: 100%;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px 8px;
+    }
+    .inventory-tabs {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: 1.15fr 1.2fr .8fr;
+        gap: 4px;
+    }
+    .inventory-tools :is(button, .button), .stock-filters button {
+        padding-inline: 4px;
+        font-size: 12px;
+        text-align: center;
+    }
+    .inventory-tools .button { min-height: 44px; height: 100%; gap: 3px; }
+    .inventory-tools .button svg { display: none; }
+    .stock-filters {
+        display: grid;
+        width: 100%;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+    }
+    .inventory .search { width: 100%; max-width: none; }
+}
+@media (max-width: 450px) {
+    .board .metrics a { flex-direction: row; align-items: center; }
 }
