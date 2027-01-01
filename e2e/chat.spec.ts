@@ -8,7 +8,14 @@ test("Tanya AI dalam mode simulasi lokal", async ({ page }) => {
         const launch = page.getByRole("button", { name: "Tanya AI" });
         await launch.click();
         await expect(page.getByLabel("Pertanyaanmu")).toBeFocused();
-        await expect(page).toHaveURL(/8129\/$/);
+        await expect(page).toHaveURL(/command-center$/);
+        const panel = page.locator("#assistant");
+        await expect(panel).toHaveCSS("border-radius", "24px 0px 0px 24px");
+        await expect(panel.locator(".chat-body")).toHaveCSS("border-radius", "0px");
+        await expect(panel.locator(".chat-body")).toHaveCSS("border-top-width", "0px");
+        const bounds = await panel.boundingBox();
+        expect(bounds!.x).toBeGreaterThan(0);
+        expect(bounds!.x + bounds!.width).toBeCloseTo(width, 0);
 
         await page.getByLabel("Pertanyaanmu").fill("stok");
         await page.getByRole("button", { name: "Kirim" }).click();

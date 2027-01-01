@@ -6,9 +6,11 @@ $back=match($page){'team/create','settings/store'=>'/settings','forgot-password'
 @section('title',$title)
 @section('body')
 <div @class(['access', 'store-settings' => in_array($page, ['settings', 'settings/store'])])>
-<section class="stack">
+<div class="stack access-context">
 <a href="{{ $page === 'login' ? route('landing') : $back }}">← Kembali</a>
 <div class="label">{{ auth()->user()?->role ?? 'BeanBack · Operasional kafe' }}</div>
+</div>
+<section class="stack access-intro">
 @if(in_array($page,['settings','settings/store']))
 <h1>Pengaturan toko</h1>
 <div class="settings-links">

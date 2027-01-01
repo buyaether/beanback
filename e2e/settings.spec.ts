@@ -5,6 +5,18 @@ for (const width of [360, 1023, 1024, 1440]) {
         const password = process.env.BEANBACK_TEST_PASSWORD;
         test.skip(!password, "Gunakan akun Owner di database uji terpisah");
         await page.setViewportSize({ width, height: 900 });
+        async function checkFormLayout() {
+            const back = await page.getByRole("link", { name: "← Kembali" }).boundingBox();
+            const title = await page.locator("h1").boundingBox();
+            const card = await page.locator(".access .paper").boundingBox();
+            expect(card!.y).toBeGreaterThan(back!.y + back!.height);
+            if (width > 900) {
+                expect(card!.y).toBeCloseTo(title!.y, 0);
+            } else {
+                expect(card!.y).toBeGreaterThan(title!.y + title!.height);
+            }
+            expect(await page.evaluate(() => document.body.scrollWidth)).toBe(width);
+        }
         async function checkLayout() {
             const heading = await page.locator("h1").boundingBox();
             const panel = await page.locator(".store-settings .paper").boundingBox();
@@ -22,13 +34,18 @@ for (const width of [360, 1023, 1024, 1440]) {
             await page.keyboard.press("Escape");
             await expect(trigger).toBeFocused();
         }
-        await page.goto("/login");
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        for (const path of ["/forgot-password", "/reset-password/test", "/login"]) {
+            await page.goto(path);
+            await checkFormLayout();
+        }
         await page.locator("[name=email]").fill("owner@example.test");
         await page.locator("[name=password]").fill(password!);
         await page.getByRole("button", { name: "Masuk" }).click();
         await checkAccount();
         await page.goto("/profile");
         await page.reload();
+        await checkFormLayout();
         const preview = page.locator(".profile-preview img");
         await expect(preview).toBeHidden();
         await page.locator("input[name=photo]").setInputFiles("public/menu/americano.webp");
@@ -52,6 +69,7 @@ for (const width of [360, 1023, 1024, 1440]) {
         await checkLayout();
         await page.getByRole("link", { name: "Tambah anggota" }).click();
         await page.reload();
+        await checkFormLayout();
         await page.getByText("Batal").click();
         await page.getByRole("link", { name: "Tambah anggota" }).click();
         await page.locator("[name=name]").fill("Pegawai " + width);
