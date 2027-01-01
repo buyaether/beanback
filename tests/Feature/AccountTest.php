@@ -18,6 +18,24 @@ class AccountTest extends TestCase
         return ['name' => 'Demo', 'email' => $email, 'password' => 'contoh-rahasia', 'password_confirmation' => 'contoh-rahasia'];
     }
 
+    private function loginOwner(array $credentials): void
+    {
+        $this->artisan('beanback:owner')
+            ->expectsQuestion('Nama pemilik', $credentials['name'])
+            ->expectsQuestion('Email', $credentials['email'])
+            ->expectsQuestion('Kata sandi (10–72 karakter)', $credentials['password'])
+            ->expectsQuestion('Konfirmasi kata sandi', $credentials['password_confirmation'])
+            ->assertSuccessful();
+        $this->post('/login', $credentials)->assertRedirect('/command-center');
+    }
+
+    public function test_public_registration_is_closed(): void
+    {
+        $this->get('/register')->assertNotFound();
+        $this->post('/register')->assertNotFound();
+        $this->withoutVite()->get('/login')->assertDontSee('/register');
+    }
+
     public function test_demo_and_persistent_stores(): void
     {
         $this->withoutVite();
@@ -25,18 +43,21 @@ class AccountTest extends TestCase
         $this->get('/dashboard?days=30')->assertOk()->assertSee('30 hari')->assertSee('Rp178.000');
         $demo = Shop::active()->id;
         $credentials = $this->account('first@example.test');
-        $this->post('/register', $credentials)->assertRedirect('/dashboard');
+        $this->loginOwner($credentials);
+        $this->get('/')->assertRedirect('/command-center');
         $this->get('/dashboard')->assertOk();
         $first = Shop::active();
         $this->assertNotSame($demo, $first->id);
-        $this->post('/settings', ['store' => 'Kopi Satu'])->assertRedirect('/dashboard');
+        $this->get('/settings')->assertOk()->assertSeeInOrder(['Kelola Pegawai', 'Kelola Toko']);
+        $this->get('/settings/store')->assertOk()->assertSee('Nama toko');
+        $this->post('/settings', ['store' => 'Kopi Satu'])->assertRedirect('/settings');
         $this->post('/demo', ['action' => 'reset'])->assertForbidden();
         $this->post('/logout')->assertRedirect('/login');
-        $this->post('/register', $this->account('second@example.test'))->assertRedirect('/dashboard');
+        $this->loginOwner($this->account('second@example.test'));
         $this->get('/dashboard')->assertDontSee('Kopi Satu');
         $this->assertNotSame($first->id, Shop::active()->id);
         $this->post('/logout');
-        $this->post('/login', $credentials)->assertRedirect('/dashboard');
+        $this->post('/login', $credentials)->assertRedirect('/command-center');
         $this->get('/dashboard')->assertSee('Kopi Satu');
         $this->assertSame($first->id, Shop::active()->id);
     }
@@ -44,13 +65,16 @@ class AccountTest extends TestCase
     public function test_team_permissions(): void
     {
         $this->withoutVite();
-        $this->post('/register', $this->account('owner@example.test'));
+        $this->loginOwner($this->account('owner@example.test'));
         $owner = auth()->user();
         $shop = Shop::active(true);
         foreach (['Manager', 'Kasir'] as $role) {
             $this->actingAs($owner)->post('/team', $this->account(strtolower($role).'@example.test') + compact('role'))->assertRedirect('/settings');
             $staff = User::whereRole($role)->firstOrFail();
+            $this->actingAs($staff)->get('/')->assertRedirect($role === 'Kasir' ? '/pos' : '/command-center');
             $this->actingAs($staff)->get('/settings')->assertForbidden();
+            $this->get('/settings/store')->assertForbidden();
+            $this->post('/settings', ['store'=>'Lain'])->assertForbidden();
             $this->assertSame($shop->id, Shop::active()->id);
             $this->post('/demo', ['action' => 'approve'])->assertForbidden();
             $this->postJson('/api/missions/'.$shop->plan()['id'].'/decision', ['decision' => 'APPROVE'], ['Idempotency-Key' => 'a'])->assertForbidden();
@@ -68,7 +92,7 @@ class AccountTest extends TestCase
     {
         Notification::fake();
         $email = 'reset@example.test';
-        $this->post('/register', $this->account($email));
+        $this->loginOwner($this->account($email));
         $this->post('/logout');
         $this->post('/forgot-password', compact('email'))->assertSessionHas('status');
         $user = User::firstOrFail();
@@ -76,6 +100,6 @@ class AccountTest extends TestCase
         $this->withoutVite()->get('/reset-password/'.$token.'?email='.$email)->assertOk();
         $password = 'sandi-pengganti';
         $this->post('/reset-password', compact('token', 'email', 'password') + ['password_confirmation' => $password])->assertRedirect('/login');
-        $this->post('/login',compact('email','password'))->assertRedirect('/dashboard');
+        $this->post('/login',compact('email','password'))->assertRedirect('/command-center');
     }
 }

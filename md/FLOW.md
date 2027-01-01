@@ -40,11 +40,13 @@ flowchart TD
 
 ## 2. Titik masuk dan tindakan per halaman
 
+Halaman publik di / memperkenalkan alur pengadaan. Pengunjung dapat mencoba demo di `/dashboard`, masuk dengan akun yang tersedia. Tautan Kembali dari halaman masuk menuju /. Setelah masuk, Owner dan Manager langsung menuju /command-center dan Kasir menuju /pos. Aturan yang sama berlaku ketika pengguna yang sudah masuk membuka /.
+
 Untuk tambah, edit, penerimaan dan revisi, buka halaman formulir khusus. Jika isian salah, tampilkan pesan di halaman dan pertahankan isian. Batal kembali tanpa mutasi. Simpan yang berhasil kembali ke halaman induk dan menampilkan hasilnya.
 
 | Halaman | Tindakan pengguna | Respons sistem |
 |---|---|---|
-| Command Center · / | Isi jumlah hari dan anggaran, jalankan misi | Tampilkan progres pada Order Slip. Buka Lihat Jejak Agen untuk melihat alat, sumber, hasil dan kegagalan. |
+| Command Center · /command-center | Isi jumlah hari dan anggaran, jalankan misi | Tampilkan progres pada Order Slip. Buka Lihat Jejak Agen untuk melihat alat, sumber, hasil dan kegagalan. |
 | Stok & Batch · /inventory | Filter status, periksa resep dan promo, pilih + Tambah Bahan / Batch | Validasi jumlah positif, satuan dan tanggal. Buat kode unik, hitung batas pakai, perbarui jumlah kritis dari data. |
 | Pemasok · /suppliers | Tambah pemasok, kelola harga, MOQ, kemasan, ongkir dan waktu kirim | Simpan katalog. Stok Habis / Slot Penuh mengeluarkan kandidat. Reset katalog memulihkan data pemasok tanpa mengubah PO historis. |
 | Kasir Mini · /pos | Pilih dari enam menu dan dua promo, lalu Catat Pesanan atau Simulasi 10 Transaksi | Uraikan resep paket, jumlahkan bahan yang sama, konversi satuan dan cek seluruh kebutuhan. Jika gagal, tampilkan bahan yang kurang dan pertahankan keranjang. |
@@ -139,3 +141,5 @@ Gunakan data sintetis dengan cuaca simulasi berlabel dan kondisi stok setelah si
 | 00.30–01.15 | Jalankan empat hari dengan Rp2.500.000. Buka jejak, alasan kebutuhan 14 L dan evaluasi MOQ. |
 | 01.15–01.55 | Tinjau PO Rp609.000, Rp705.000 dan Rp692.000. Total Rp2.006.000, sisa Rp494.000. Setujui. |
 | 01.55–02.35 | Bandingkan dua PO, unduh PDF, tunjukkan pesan simulasi, penerimaan dan perubahan stok pada audit. |
+
+Owner membuka Pengaturan toko dari ikon roda gigi di kanan navigasi. /settings menampilkan Kelola Pegawai dan /settings/store menampilkan Kelola Toko. Pendaftaran publik ditutup.

@@ -24,14 +24,17 @@ class AccountController extends Controller
     {
         $page = $r->route()->getName();
         $members = [];
-        if (in_array($page, ['settings', 'team/create'])) {
-            $members = User::whereOwnerId($this->owner()->id)->get();
+        if (in_array($page, ['settings', 'settings/store', 'team/create'])) {
+            $owner = $this->owner();
+            if ($page === 'settings') {
+                $members = User::whereOwnerId($owner->id)->orderBy('name')->get();
+            }
         }
 
         return response()->view('account', compact('page', 'members'))->header('Cache-Control', 'private, no-store');
     }
 
-    private function create(Request $r, ?User $owner = null): User
+    private function create(Request $r, User $owner): User
     {
         $r->merge(['email' => Str::lower($r->string('email')->toString())]);
         $values = $r->validate([
@@ -40,21 +43,11 @@ class AccountController extends Controller
             'password' => 'required|string|confirmed|min:10|max:72',
         ]);
         $user = new User($values);
-        if ($owner) {
-            $user->owner_id = $owner->id;
-            $user->role = $r->validate(['role' => 'required|in:Manager,Kasir'])['role'];
-        }
+        $user->owner_id = $owner->id;
+        $user->role = $r->validate(['role' => 'required|in:Manager,Kasir'])['role'];
         $user->save();
 
         return $user->refresh();
-    }
-
-    public function register(Request $r)
-    {
-        Auth::login($this->create($r));
-        $r->session()->regenerate();
-
-        return redirect('/dashboard');
     }
 
     public function login(Request $r)
@@ -66,7 +59,7 @@ class AccountController extends Controller
         $r->session()->regenerate();
         Shop::active(true);
 
-        return redirect(auth()->user()->role === 'Kasir' ? '/pos' : '/dashboard');
+        return redirect(auth()->user()->role === 'Kasir' ? '/pos' : '/command-center');
     }
 
     public function logout(Request $r)
@@ -118,7 +111,7 @@ class AccountController extends Controller
         $owner->store = $r->validate(['store' => 'required|string|max:80'])['store'];
         $owner->save();
 
-        return redirect('/dashboard');
+        return redirect('/settings')->with('status', 'Nama toko diperbarui.');
     }
 
     public function member(Request $r)

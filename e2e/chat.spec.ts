@@ -4,7 +4,7 @@ test.use({ channel: "chrome" });
 test("Tanya AI dalam mode simulasi lokal", async ({ page }) => {
     for (const width of [360, 1023, 1024, 1440]) {
         await page.setViewportSize({ width, height: 900 });
-        await page.goto("http://127.0.0.1:8129/");
+        await page.goto("http://127.0.0.1:8129/command-center");
         const launch = page.getByRole("button", { name: "Tanya AI" });
         await launch.click();
         await expect(page.getByLabel("Pertanyaanmu")).toBeFocused();

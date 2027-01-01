@@ -16,7 +16,7 @@ class DemoTest extends TestCase
         parent::setUp();
         config(['beanback.gemini.key' => null, 'beanback.weather' => 'fixture']);
         Http::preventStrayRequests();
-        $this->withoutVite()->get('/')->assertOk();
+        $this->withoutVite()->get('/command-center')->assertOk();
         $this->withCredentials()->withCookie(config('session.cookie'), session()->getId());
     }
 

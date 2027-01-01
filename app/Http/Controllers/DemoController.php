@@ -32,7 +32,7 @@ class DemoController extends Controller
                 return redirect('/orders');
             }
         } elseif ($form === 'revise' && $data['plan']['status'] !== 'pending') {
-            return redirect('/');
+            return redirect('/command-center');
         }
 
         $role = $request->user()?->role;
@@ -69,7 +69,7 @@ class DemoController extends Controller
         }
 
         return match ($r->action) {
-            'reset','revise' => redirect('/'),
+            'reset','revise' => redirect('/command-center'),
             'batch', 'editBatch', 'deleteBatch' => redirect('/inventory'),
             'supplier', 'catalog' => redirect('/suppliers'),
             'receive' => redirect('/orders'),

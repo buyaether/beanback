@@ -5,13 +5,22 @@ use App\Http\Controllers\DemoController;
 use App\Http\StoreAccess;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/', function () {
+    $user = request()->user();
+    if ($user) {
+        return redirect($user->role === 'Kasir' ? '/pos' : '/command-center');
+    }
+
+    return view('landing');
+})->name('landing');
+Route::redirect('/landing', '/');
+
 Route::middleware('guest')->controller(AccountController::class)->group(function () {
-    foreach (['login', 'register', 'forgot-password'] as $page) {
+    foreach (['login', 'forgot-password'] as $page) {
         Route::get('/'.$page, 'page')->name($page);
     }
     Route::get('/reset-password/{token}', 'page')->name('password.reset');
     Route::post('/login', 'login')->middleware('throttle:8,1');
-    Route::post('/register', 'register')->middleware('throttle:5,1');
     Route::post('/forgot-password', 'forgot')->middleware('throttle:4,1');
     Route::post('/reset-password', 'reset')->middleware('throttle:8,1');
 });
@@ -19,7 +28,7 @@ Route::middleware('guest')->controller(AccountController::class)->group(function
 Route::middleware(StoreAccess::class)->group(function () {
     Route::get('/dashboard', [AccountController::class, 'dashboard']);
     Route::middleware('auth')->controller(AccountController::class)->group(function () {
-        foreach (['profile', 'settings', 'team/create'] as $page) {
+        foreach (['profile', 'settings', 'settings/store', 'team/create'] as $page) {
             Route::get('/'.$page, 'page')->name($page);
         }
         Route::post('/profile', 'profile');
@@ -29,7 +38,7 @@ Route::middleware(StoreAccess::class)->group(function () {
         Route::post('/logout', 'logout');
     });
     Route::post('/api/chat', App\Http\Controllers\ChatController::class)->middleware('throttle:10,1');
-    foreach (['/', '/chat', '/inventory', '/suppliers', '/orders', '/pos'] as $path) {
+    foreach (['/command-center', '/chat', '/inventory', '/suppliers', '/orders', '/pos'] as $path) {
         Route::get($path, [DemoController::class, 'show'])->defaults('section', $path)->block();
     }
 
@@ -40,7 +49,7 @@ Route::middleware(StoreAccess::class)->group(function () {
         '/suppliers/{supplier}/catalog/create' => ['/suppliers', 'catalog'],
         '/suppliers/{supplier}/catalog/{item}/edit' => ['/suppliers', 'edit'],
         '/orders/{order}/receipts/create' => ['/orders', 'receive'],
-        '/missions/revise' => ['/', 'revise'],
+        '/missions/revise' => ['/command-center', 'revise'],
     ];
 
     foreach ($forms as $url => [$section, $form]) {

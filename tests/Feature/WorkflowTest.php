@@ -20,7 +20,7 @@ class WorkflowTest extends TestCase
         parent::setUp();
         config(['beanback.weather' => 'fixture', 'beanback.gemini.key' => null, 'beanback.fail_message' => false]);
         Http::preventStrayRequests();
-        $this->withoutVite()->get('/')->assertOk();
+        $this->withoutVite()->get('/command-center')->assertOk();
         $this->withCredentials()->withCookie(config('session.cookie'), session()->getId());
         $this->db = Shop::active();
     }
@@ -221,7 +221,7 @@ class WorkflowTest extends TestCase
         $id = $this->db->plan()['id'];
         $old = $this->db->state()['version'];
         $this->withCookie(config('session.cookie'), str_repeat('a', 40));
-        $this->get('/')->assertOk();
+        $this->get('/command-center')->assertOk();
         $this->getJson('/api/missions/'.$id)->assertNotFound();
         $this->getJson('/api/audit')->assertJsonCount(0, 'data');
         $this->send('demo/reset', ['version' => Shop::active()->state()['version']])->assertOk();

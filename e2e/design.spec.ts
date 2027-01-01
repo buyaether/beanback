@@ -19,7 +19,7 @@ test("Navigasi, persetujuan dan penerimaan simulasi", async () => {
             console.log(d.message());
             await d.dismiss();
         });
-        await page.goto("/");
+        await page.goto("/command-center");
         await expect(page.getByText("Rp2.006.000")).toBeVisible();
         await expect(
             page.getByText(/surplus 10 L senilai Rp210.000/),
@@ -95,7 +95,7 @@ test("Navigasi, persetujuan dan penerimaan simulasi", async () => {
         for (const width of [360, 1023, 1024, 1440]) {
             await page.setViewportSize({ width, height: 850 });
             for (const path of [
-                "/",
+                "/command-center",
                 "/inventory",
                 "/suppliers",
                 "/orders",
@@ -109,7 +109,7 @@ test("Navigasi, persetujuan dan penerimaan simulasi", async () => {
                     ),
                     width + path,
                 ).toBeLessThanOrEqual(width);
-                if (width === 360 && path === "/")
+                if (width === 360 && path === "/command-center")
                     await page.screenshot({
                         path: "storage/app/mobile.png",
                         fullPage: true,
@@ -134,7 +134,7 @@ test("Navigasi, persetujuan dan penerimaan simulasi", async () => {
         await expect(page.getByRole("status")).toContainText(
             "Katalog diperbarui",
         );
-        await page.goto("/");
+        await page.goto("/command-center");
         await expect(
             page.getByText("Data berubah", { exact: true }),
         ).toBeVisible();
@@ -228,7 +228,7 @@ test("Formulir punya URL sendiri, validasi sebaris, simpan dan batal", async () 
         await expect(page.getByText("Kakao", { exact: true })).toBeVisible();
         await page.reload();
         await expect(page.getByText("Kakao", { exact: true })).toBeVisible();
-        await page.goto("/");
+        await page.goto("/command-center");
         await button("Jalankan Misi Pengadaan");
         await expect(
             page.getByRole("link", { name: "Revisi dengan Catatan" }),

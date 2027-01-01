@@ -1546,7 +1546,7 @@ html[data-keyboard] details::details-content {
     }
 }
 
-.pageTitle a[href="/"] { display: inline-flex; }
+.pageTitle a[href="/command-center"] { display: inline-flex; }
 
 .chat-launch {
     position: fixed;
@@ -1665,4 +1665,21 @@ body:has(.chat-launch) main { padding-bottom: 96px; }
     .pos > aside > *, .pos-catalog > * {
         flex-shrink: 0;
     }
+}
+
+.settings-links a {
+    display: flex;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-radius: 14px;
+    background: white;
+    font-weight: 700;
+}
+.settings-links a[aria-current] { background: var(--color-marigold); }
+.settings-links a:hover { text-decoration: underline; }
+.employee { overflow-wrap: anywhere; }
+.top .meta a.button.circle { padding: 0; width: 44px; height: 44px; flex-shrink: 0; }
+@media (max-width: 1180px) {
+    .top .meta:has(a[href="/settings"]) button span { display: none; }
+    .top .meta:has(a[href="/settings"]) button { width: 44px; padding: 0; }
 }

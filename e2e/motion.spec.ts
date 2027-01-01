@@ -19,7 +19,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
                 "/suppliers",
                 "/orders",
                 "/pos",
-                "/",
+                "/command-center",
             ]) {
                 await page.goto(path);
                 await page.locator("h1").waitFor();

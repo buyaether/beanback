@@ -371,7 +371,7 @@ Gunakan horizon empat hari dan anggaran Rp2.500.000. Untuk menguji kalkulator se
 
 | Halaman | Rute | Kondisi tampilan yang perlu digambar | Frame per ukuran |
 |---|---|---|---:|
-| Command Center | / | Awal, proses, perencanaan ulang, tinjau draf, rencana terblokir, gagal, selesai | 7 |
+| Command Center | /command-center | Awal, proses, perencanaan ulang, tinjau draf, rencana terblokir, gagal, selesai | 7 |
 | Stok & Batch | /inventory | Normal, kritis, kedaluwarsa | 3 |
 | Pemasok | /suppliers | Katalog aktif, gangguan pasokan | 2 |
 | PO & Audit Log | /orders | Menunggu, pesan gagal, diterima sebagian, diterima penuh, audit | 5 |
@@ -411,16 +411,16 @@ Menurut ringkasan, registrasi ditutup 4 Januari 2027, pengumpulan dan pembekuan 
 
 ## Tambahan versi 0.4 — Dashboard dan dua mode akses
 
-Ketentuan ini memperluas cakupan demo sebelumnya. Command Center tetap di / dan lima rute operasional tetap dapat dicoba secara anonim.
+Ketentuan ini memperluas cakupan demo sebelumnya. Halaman pengenalan berada di /. Command Center berada di /command-center dan lima rute operasional tetap dapat dicoba secara anonim.
 
 | ID | Prioritas | Kriteria penerimaan |
 |---|---|---|
 | FR-DASH-01 | P0 | /dashboard menampilkan penjualan hari ini dalam WIB, grafik 7 atau 30 hari termasuk hari ini dan hari kosong, tiga menu terlaris, stok layak pada atau di bawah ambang, batch hampir basi, jumlah PO aktif, total PO resmi dan lima aktivitas terakhir. Sisa PO parsial masih aktif. |
 | FR-DASH-02 | P0 | Tampilkan cuaca dari misi terakhir, koreksi kebutuhan susu, saran berdasarkan status misi dan tautan ke Command Center. Potensi hemat susu hanya dari perbandingan draf yang menunggu tinjauan. Angka ini bukan penghematan aktual. |
-| FR-AUTH-01 | P0 | Coba Demo Tanpa Login dari /login membuka /dashboard. Data sintetis terpisah per sesi. Reset hanya tersedia pada demo. Masuk atau mendaftar tidak memindahkan data demo. |
-| FR-AUTH-02 | P1 | /register membuat Owner untuk satu toko. /login membuka data toko yang sama setelah keluar dan masuk kembali. Akun baru memakai data simulasi awal yang dapat diubah. Keluar mengakhiri sesi. |
+| FR-AUTH-01 | P0 | Coba Demo Tanpa Login dari /login membuka /dashboard. Data sintetis terpisah per sesi. Reset hanya tersedia pada demo. Masuk tidak memindahkan data demo. |
+| FR-AUTH-02 | P1 | Pendaftaran publik ditutup. Administrator membuat Owner melalui Artisan. /login membuka data toko yang sama setelah keluar dan masuk kembali. Akun baru memakai data simulasi awal yang dapat diubah. Keluar mengakhiri sesi. |
 | FR-AUTH-03 | P1 | Server memeriksa peran untuk halaman, API, PDF dan ekspor. Owner mengelola toko dan menyetujui PO. Manager mengelola operasional termasuk revisi dan penerimaan, tanpa persetujuan pembelian atau pengaturan tim. Kasir hanya melihat POS, ketersediaan, riwayat kasir dan profil serta mencatat penjualan. |
-| FR-SET-01 | P1 | /profile mengubah nama sendiri. Owner mengubah nama toko di /settings. Data antar toko terisolasi. |
+| FR-SET-01 | P1 | /profile mengubah nama sendiri. Owner mengubah nama toko di /settings/store. Data antar toko terisolasi. |
 | FR-AUTH-04 | P2 | /forgot-password mengirim tautan melalui layanan email yang dikonfigurasi. /reset-password/{token} memvalidasi tautan dan konfirmasi kata sandi. Tautan tidak boleh dipakai ulang. |
 | FR-TEAM-01 | P2 | Owner membuat Manager atau Kasir di /team/create dengan email unik dan kata sandi awal. Owner mengaktifkan atau menonaktifkan anggota tokonya di /settings. Anggota nonaktif ditolak pada permintaan berikutnya. |
 

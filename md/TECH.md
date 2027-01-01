@@ -24,7 +24,7 @@ Semua formulir tambah dan edit data memakai halaman ber-URL sendiri sesuai Lampi
 
 | Rute | Desktop | Ponsel |
 |---|---|---|
-| / | Formulir misi dan Order Slip dua kolom, strip progres, laci Jejak Agen | Satu kolom, hasil di bawah formulir, rincian bahan dalam panel layar penuh |
+| /command-center | Formulir misi dan Order Slip dua kolom, strip progres, laci Jejak Agen | Satu kolom, hasil di bawah formulir, rincian bahan dalam panel layar penuh |
 | /inventory | Tabel FIFO, filter status, resep dan promo | Kartu batch dengan jumlah, tanggal dan status yang selalu terlihat |
 | /suppliers | Kartu pemasok, katalog dan simulasi gangguan | Kartu bertumpuk, katalog dapat dibuka per pemasok |
 | /orders | Audit, PDF dan maksimal dua panel PO berdampingan | Satu dialog dengan tab PO dan halaman tersendiri untuk penerimaan per item |

@@ -10,10 +10,10 @@ $saving=$plan['status']==='pending' ? ($plan['comparison']['saving']??0):0;
 <div class="row wrap">
 <div><div class="label">Dashboard · Data Simulasi · {{ now('Asia/Jakarta')->format('d/m/Y') }} WIB</div>
 <h1>{{ $store }}</h1></div>
-<a href="/" class="button yellow">Jalankan Misi Pengadaan →</a>
+<a href="/command-center" class="button yellow">Jalankan Misi Pengadaan →</a>
 </div>
 <div class="metrics">
-@foreach([['Penjualan hari ini',$rp(last($trend)),'/pos'],['Stok menipis',count($low).' bahan','/inventory'],['Hampir basi',count($urgent).' batch','/inventory'],['PO aktif',$active->count(),'/orders'],['Total belanja · semua PO',$rp(array_sum(array_column($s['orders'],'total'))),'/orders'],['Potensi hemat susu',$saving?$rp($saving):'—','/']] as [$label,$value,$href])
+@foreach([['Penjualan hari ini',$rp(last($trend)),'/pos'],['Stok menipis',count($low).' bahan','/inventory'],['Hampir basi',count($urgent).' batch','/inventory'],['PO aktif',$active->count(),'/orders'],['Total belanja · semua PO',$rp(array_sum(array_column($s['orders'],'total'))),'/orders'],['Potensi hemat susu',$saving?$rp($saving):'—','/command-center']] as [$label,$value,$href])
 <a class="paper pad" href="{{ trim($href) }}"><span>{{ $label }}</span><strong>{{ $value }}</strong></a>
 @endforeach
 </div>
@@ -33,7 +33,7 @@ $saving=$plan['status']==='pending' ? ($plan['comparison']['saving']??0):0;
 <p>{{ $plan['status']==='blocked'?'Periksa kekurangan bahan atau anggaran.':'Tinjau '.count($plan['groups']).' draf PO senilai '.$rp($plan['total']).'.' }}</p>
 @else<p>Jalankan misi untuk menghitung kebutuhan terbaru.</p>@endif
 @if($urgent)<a href="/inventory">Prioritaskan bahan hampir basi →</a>@endif
-<a class="button dark" href="/">Buka Command Center</a>
+<a class="button dark" href="/command-center">Buka Command Center</a>
 </section>
 <section class="paper pad stack"><h2>Stok kritis</h2>
 @foreach($low as $name)<p>{{ $name }} · Menipis</p>@endforeach

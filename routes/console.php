@@ -40,3 +40,24 @@ Artisan::command('beanback:test-gemini', function () {
 
     return 0;
 })->purpose('Uji Gemini dengan satu permintaan sintetis tanpa membuat misi atau PO');
+
+Artisan::command('beanback:owner', function () {
+    $input = [
+        'name' => trim((string) $this->ask('Nama pemilik')),
+        'email' => strtolower(trim((string) $this->ask('Email'))),
+        'password' => $this->secret('Kata sandi (10–72 karakter)'),
+        'password_confirmation' => $this->secret('Konfirmasi kata sandi'),
+    ];
+    $validator = validator($input, [
+        'name' => 'required|string|max:80',
+        'email' => 'required|email|max:180|unique:users',
+        'password' => 'required|string|confirmed|min:10|max:72',
+    ]);
+    if ($validator->fails()) {
+        $this->error('Periksa nama, email unik dan konfirmasi kata sandi. Coba lagi.');
+        return 1;
+    }
+
+    App\Models\User::create($validator->validated());
+    $this->info('Akun Owner dibuat. Masuk melalui /login.');
+})->purpose('Buat Owner untuk toko baru');

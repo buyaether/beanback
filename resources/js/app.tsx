@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef } from "react";
 import {
     UserRound,
+    Settings,
     RotateCcw,
     Menu,
     Store,
@@ -31,7 +32,7 @@ function usePointerMotion() {
 document.addEventListener("pointerdown", usePointerMotion, true);
 document.addEventListener("pointermove", usePointerMotion, true);
 
-const paths = ["/", "/inventory", "/suppliers", "/orders", "/pos"];
+const paths = ["/command-center", "/inventory", "/suppliers", "/orders", "/pos"];
 const titles = [
     "Command Center",
     "Stok & Batch",
@@ -80,7 +81,6 @@ function Navbar({
     const account = role ? (
         <>
             <a href="/profile">Profil</a>
-            {role === "Owner" && <a href="/settings">Pengaturan</a>}
             <button type="submit" form="logout">
                 Keluar
             </button>
@@ -89,9 +89,6 @@ function Navbar({
         <>
             <a href="/login" className="button">
                 Masuk
-            </a>
-            <a href="/register" className="button dark">
-                Daftar
             </a>
         </>
     );
@@ -136,6 +133,11 @@ function Navbar({
                         </button>
                     ) : (
                         <div className="inline guest-links">{account}</div>
+                    )}
+                    {role === "Owner" && (
+                        <a href="/settings" className="button circle" aria-label="Pengaturan toko" title="Pengaturan toko">
+                            <Settings />
+                        </a>
                     )}
                 </div>
             </header>
@@ -279,7 +281,7 @@ function Workspace(props: Props & { entry: Entry | null }) {
                                     Kasir Mini <ArrowUpRight />
                                 </Link>
                             ) : (
-                                <Link className="button" href="/">
+                                <Link className="button" href="/command-center">
                                     Misi <ArrowUpRight />
                                 </Link>
                             )}

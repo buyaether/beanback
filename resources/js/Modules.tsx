@@ -86,7 +86,7 @@ export function Inventory({ items, data, today, menu, act }: Page) {
                             {name}
                         </button>
                     ))}
-                    <Link className="button yellow" href="/">
+                    <Link className="button yellow" href="/command-center">
                         Buat Misi Restock
                     </Link>
 
@@ -317,7 +317,7 @@ export function Suppliers({ data, act, items }: Page) {
                     {data.suppliers.filter((s) => s[5]).length} tersedia
                 </b>
                 <div className="inline wrap">
-                    <Link className="button yellow" href="/">
+                    <Link className="button yellow" href="/command-center">
                         Rencanakan ulang
                     </Link>
                     <button onClick={() => set("Reset katalog")}>
@@ -590,7 +590,7 @@ export function Orders({ data, items, act }: Page) {
                     <div className="empty stack">
                         <h2>Belum ada PO</h2>
                         <p>Pesanan akan muncul setelah misi disetujui.</p>
-                        <Link className="button dark" href="/">
+                        <Link className="button dark" href="/command-center">
                             Tinjau misi pengadaan
                         </Link>
                     </div>
@@ -920,7 +920,7 @@ export function Pos({ data, items, menu, act, today, role }: Page) {
                         {role === "Kasir" ? (
                             "Hubungi manajer."
                         ) : (
-                            <Link href="/">Buka misi</Link>
+                            <Link href="/command-center">Buka misi</Link>
                         )}
                     </div>
                 )}

@@ -87,3 +87,7 @@ Tekan Tanya AI di kanan bawah halaman operasional. Panel mempertahankan percakap
 ## Koreksi stok
 
 Di Stok & Batch, pilih pensil untuk membuka /inventory/{batch}/edit. Isi sisa fisik dalam L, kg atau pcs dan batas pakai. Simpan melalui POST /demo dengan aksi editBatch, id, version, qty dan expiry. Nilai nol menandai batch habis. Aksi deleteBatch dengan id dan version mengosongkan stok dan menyembunyikan batch setelah konfirmasi. Keduanya mencatat perubahan di riwayat stok dan audit, serta menandai draf aktif sebagai usang. Kasir tidak memiliki akses ke koreksi stok.
+
+## Akses toko
+
+Pendaftaran publik ditutup. Administrator dapat menjalankan `php artisan beanback:owner` di terminal server untuk membuat Owner toko baru. Owner masuk di `/login`, lalu memilih ikon Pengaturan toko di ujung kanan navigasi untuk mengelola pegawai atau mengubah nama toko.

@@ -14,7 +14,10 @@ class PublicPagesTest extends TestCase
     {
         $this->withoutVite();
 
-        foreach (['/', '/inventory', '/suppliers', '/orders', '/pos'] as $path) {
+        $this->get('/')->assertOk()->assertSee('Coba Demo Tanpa Login');
+        $this->get('/landing')->assertRedirect('/');
+
+        foreach (['/command-center', '/inventory', '/suppliers', '/orders', '/pos'] as $path) {
             $this->get($path)->assertOk()->assertSee('BeanBack');
             $this->get($path, ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(Middleware::class)->version(request())])
                 ->assertOk()

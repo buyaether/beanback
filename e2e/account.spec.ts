@@ -16,9 +16,8 @@ test("Dashboard dan formulir akses", async () => {
         for (const path of [
             "/dashboard",
             "/login",
-            "/register",
             "/forgot-password",
-            "/",
+            "/command-center",
         ]) {
             await page.goto(path);
             await page.locator("h1").waitFor();

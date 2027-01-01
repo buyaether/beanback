@@ -1,0 +1,334 @@
+@import "@fontsource-variable/plus-jakarta-sans/index.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";
+* {
+    box-sizing: border-box;
+}
+html {
+    scroll-padding-top: 80px;
+}
+body {
+    margin: 0;
+    background: #faf8f0;
+    color: #191918;
+    font:
+        16px/1.55 "Plus Jakarta Sans Variable",
+        sans-serif;
+}
+header {
+    position: sticky;
+    top: 0;
+    background: #faf8f0df;
+    backdrop-filter: blur(20px);
+    z-index: 2;
+    border-bottom: 1px solid #19191815;
+}
+nav,
+section {
+    width: min(90%, 1200px);
+    margin: auto;
+}
+nav,
+footer,
+.brand,
+.pill,
+aside div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+nav {
+    height: 78px;
+    gap: 30px;
+    font-size: 14px;
+}
+a {
+    color: inherit;
+    text-decoration: none;
+    font-weight: 700;
+}
+a:hover {
+    text-decoration: underline;
+}
+.brand {
+    margin-right: auto;
+    gap: 7px;
+    font-size: 24px;
+    letter-spacing: -1px;
+    font-weight: 850;
+}
+.pill {
+    background: #191918;
+    color: white;
+    border-radius: 50px;
+    padding: 11px 22px;
+    width: fit-content;
+}
+.hero {
+    display: grid;
+    grid-template-columns: 52% 48%;
+    align-items: center;
+    min-height: clamp(640px, 85svh, 880px);
+    padding: 70px 0;
+}
+small,
+figcaption,
+aside div,
+.note {
+    font:
+        500 13px/1.6 "IBM Plex Mono",
+        monospace;
+}
+small {
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: #a03620;
+}
+h1,
+h2,
+h3 {
+    letter-spacing: -0.06em;
+    line-height: 1.08;
+    margin: 20px 0;
+}
+h1 {
+    font-size: clamp(44px, 5.6vw, 76px);
+}
+em {
+    font-style: normal;
+    background: linear-gradient(transparent 76%, #fd0 76% 94%, transparent);
+}
+p {
+    color: #56554f;
+    margin: 0;
+}
+.intro p {
+    max-width: 450px;
+    width: 93%;
+    font-size: 18px;
+}
+.demo {
+    background: #fd0;
+    color: inherit;
+    gap: 20px;
+    padding: 16px 24px;
+    margin: 30px 0 12px;
+}
+span {
+    font-size: 24px;
+    line-height: 1;
+}
+.note {
+    color: #615e54;
+    font-size: 12px;
+}
+.stage {
+    position: relative;
+    aspect-ratio: 1.12;
+    container-type: inline-size;
+}
+figure,
+aside,
+article {
+    background: white;
+    box-shadow:
+        0 14px 45px #48290018,
+        0 2px 5px #48290014;
+}
+figure {
+    margin: 0;
+    width: 78%;
+    padding: 2.5%;
+    rotate: -6deg;
+    position: absolute;
+    left: 6%;
+    top: 2%;
+}
+figure img,
+article img {
+    width: 100%;
+    aspect-ratio: 1.1;
+    object-fit: cover;
+    display: block;
+}
+figcaption {
+    padding-top: 3%;
+    font-size: clamp(11px, 2.6cqw, 16px);
+}
+aside {
+    position: absolute;
+    right: 2%;
+    bottom: 0;
+    width: 45%;
+    rotate: 6deg;
+    padding: 4%;
+    background: #fffef9;
+}
+aside small,
+aside div,
+mark {
+    font-size: 2.65cqw;
+}
+aside h2 {
+    font-size: 5.7cqw;
+    margin: 1cqw 0 2cqw;
+    padding-bottom: 2cqw;
+    border-bottom: 1px dashed #aaa;
+}
+strong {
+    display: block;
+    border-top: 1px dashed #aaa;
+    margin: 2cqw 0;
+    padding-top: 1cqw;
+    font-size: 4.6cqw;
+}
+mark {
+    background: #fff0a4;
+    padding: 1cqw 2cqw;
+    font-weight: 700;
+}
+#alur {
+    padding-top: 45px;
+}
+h2 {
+    font-size: clamp(36px, 4vw, 58px);
+    margin-bottom: 44px;
+}
+.grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+}
+article {
+    border-radius: 26px;
+    overflow: hidden;
+}
+article img {
+    aspect-ratio: 1.5;
+}
+article div {
+    padding: 28px;
+}
+h3 {
+    font-size: 26px;
+    margin: 8px 0 15px;
+}
+footer {
+    margin-top: 80px;
+    border-top: 1px solid #ddd;
+    padding: 35px 0;
+}
+@media (max-width: 850px) {
+    .hero,
+    .grid {
+        grid-template-columns: 1fr;
+        gap: 46px;
+    }
+    .hero {
+        padding: 46px 0;
+    }
+    .intro {
+        text-align: center;
+    }
+    .intro p,
+    .demo {
+        margin-inline: auto;
+    }
+    .stage,
+    article {
+        width: min(100%, 490px);
+        margin: auto;
+    }
+    h1 {
+        font-size: min(10.6vw, 64px);
+    }
+    .intro p {
+        font-size: 16px;
+    }
+    #alur h2 {
+        text-align: center;
+    }
+    nav {
+        height: 64px;
+        gap: 12px;
+        font-size: 13px;
+    }
+    .steps {
+        display: none;
+    }
+    .brand {
+        font-size: 19px;
+        gap: 3px;
+    }
+    .brand img {
+        width: 30px;
+    }
+    nav .pill {
+        padding: 9px 13px;
+    }
+}
+@keyframes arrive {
+    from {
+        opacity: 0;
+        translate: 0 32px;
+        scale: 0.96;
+    }
+}
+@keyframes recede {
+    to {
+        transform: translateY(12%) scale(0.88);
+        opacity: 0.25;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    html {
+        scroll-behavior: smooth;
+    }
+    .pill {
+        transition: scale 0.25s;
+    }
+    .pill:hover {
+        scale: 1.035;
+        text-decoration: none;
+    }
+    .pill:active {
+        scale: 0.97;
+    }
+    .intro > *,
+    figure,
+    aside {
+        animation: arrive 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    h1,
+    figure {
+        animation-delay: 0.08s;
+    }
+    .intro p {
+        animation-delay: 0.16s;
+    }
+    .demo,
+    .note {
+        animation-delay: 0.23s;
+    }
+    aside {
+        animation-delay: 0.34s;
+    }
+    @supports (animation-timeline: view()) {
+        .stage {
+            animation: recede linear both;
+            animation-timeline: view();
+            animation-range: exit 0% exit 100%;
+        }
+        #alur h2,
+        article {
+            animation: arrive linear both;
+            animation-timeline: view();
+            animation-range: entry 0% entry 55%;
+        }
+        article:nth-child(2) {
+            animation-range: entry 5% entry 60%;
+        }
+        article:nth-child(3) {
+            animation-range: entry 10% entry 65%;
+        }
+    }
+}
