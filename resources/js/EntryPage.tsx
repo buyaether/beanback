@@ -6,6 +6,7 @@ import { type Props, rp } from "./ui";
 export const formTitles = {
     supplier: "Tambah Pemasok",
     batch: "Tambah Bahan / Batch",
+    editBatch: "Edit Batch",
     catalog: "Tambah Item Katalog",
     edit: "Edit Item Katalog",
     receive: "Konfirmasi Barang Diterima",
@@ -41,6 +42,10 @@ export function EntryPage({
         id !== null && (form === "catalog" || form === "edit")
             ? data.suppliers[id]
             : null;
+    const batch =
+        form === "editBatch"
+            ? data.batches.find((b) => b[5] === id)
+            : undefined;
     const order = form === "receive" ? data.orders[id!] : null;
     const row = supplier?.[4].find((r) => r[0] === item);
     const [selected, select] = useState(item ?? 0);
@@ -51,6 +56,12 @@ export function EntryPage({
     const details = {
         supplier:
             "Masukkan identitas pemasok dan ketentuan pengiriman. Setelah disimpan, Anda bisa menambahkan item katalog.",
+        editBatch: batch
+            ? items[batch[0]] +
+              " · #" +
+              batch[2] +
+              " · Isi jumlah yang tersisa, bukan selisihnya. Koreksi dicatat dalam audit."
+            : "",
         batch: "Catat batch baru untuk bahan yang tersedia. Kode batch dibuat otomatis saat disimpan.",
         catalog:
             supplier?.[0] + " · Pilih bahan dan tentukan syarat pemesanan.",
@@ -128,6 +139,7 @@ export function EntryPage({
                 targets: items.map((_, i) => values["target" + i] || null),
                 preferred: items.map((_, i) => values["preferred" + i] || null),
             });
+        else if (batch) save("editBatch", { ...values, id: batch[5] });
         else if (supplier)
             save("catalog", { ...values, id: id!, item: selected });
         else
@@ -255,6 +267,27 @@ export function EntryPage({
                             )}
                         </div>
                     </>
+                )}
+                {batch && (
+                    <div className="entry-grid">
+                        {field(
+                            "qty",
+                            "Sisa stok (" + unit(batch[0]) + ")",
+                            batch[1] / (unit(batch[0]) === "pcs" ? 1 : 1000),
+                            10000,
+                            0,
+                            "number",
+                            unit(batch[0]) === "pcs" ? 1 : 0.001,
+                        )}
+                        {field(
+                            "expiry",
+                            "Batas pakai",
+                            batch[3],
+                            undefined,
+                            undefined,
+                            "date",
+                        )}
+                    </div>
                 )}
                 {(form === "batch" || supplier) && (
                     <label>

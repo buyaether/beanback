@@ -34,6 +34,7 @@ Route::middleware(StoreAccess::class)->group(function () {
     }
 
     $forms = [
+        '/inventory/{batch}/edit' => ['/inventory', 'editBatch'],
         '/inventory/create' => ['/inventory', 'batch'],
         '/suppliers/create' => ['/suppliers', 'supplier'],
         '/suppliers/{supplier}/catalog/create' => ['/suppliers', 'catalog'],
@@ -45,7 +46,7 @@ Route::middleware(StoreAccess::class)->group(function () {
     foreach ($forms as $url => [$section, $form]) {
         Route::get($url, [DemoController::class, 'show'])
             ->defaults('section', $section)->defaults('form', $form)
-            ->whereNumber(['supplier', 'item'])->whereUuid('order')->block();
+            ->whereNumber(['supplier', 'item', 'batch'])->whereUuid('order')->block();
     }
 
     Route::get('/api/sales/preview', [DemoController::class, 'preview']);

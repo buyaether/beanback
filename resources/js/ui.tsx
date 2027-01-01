@@ -135,7 +135,7 @@ export type Props = {
         orders: Order[];
         log: [string, string][];
         recent: [number, number, string][];
-        batches: [number, number, string, string, string | null][];
+        batches: [number, number, string, string, string | null, number][];
         suppliers: [
             string,
             string,
@@ -246,7 +246,31 @@ export function SupplierArt({
     return <Art i={supplier?.[4][0]?.[0]} />;
 }
 
-export function MenuArt({ recipe }: { recipe: number[] }) {
+const menuPhotos: Record<string, string> = {
+    "Caffè Latte": "caffe-latte",
+    "Oat Latte": "oat-latte",
+    Americano: "americano",
+    Cappuccino: "cappuccino",
+    "Butter Croissant": "butter-croissant",
+    "Pain au Chocolat": "pain-au-chocolat",
+    "Paket Pagi Hujan": "paket-pagi-hujan",
+    "Paket Sore Hangat": "paket-sore-hangat",
+};
+
+export function MenuArt({ name, recipe }: { name: string; recipe: number[] }) {
+    const [failed, setFailed] = useState(false);
+    if (menuPhotos[name] && !failed) {
+        return (
+            <img
+                className="menu-photo"
+                src={`/menu/${menuPhotos[name]}.webp`}
+                alt=""
+                width={504}
+                height={378}
+                onError={() => setFailed(true)}
+            />
+        );
+    }
     const pastry = recipe[3] ? 3 : recipe[4] ? 4 : undefined;
     if (!recipe[2]) return <Art i={pastry} />;
     return (

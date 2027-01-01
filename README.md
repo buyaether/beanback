@@ -83,3 +83,7 @@ Perintah kedua memakai kuota satu permintaan dengan data sintetis dan menampilka
 ## Tanya AI
 
 Tekan Tanya AI di kanan bawah halaman operasional. Panel mempertahankan percakapan saat ditutup dan dibuka kembali pada halaman yang sama. Halaman /chat juga tetap tersedia. POST /api/chat menerima question (maksimal 1.000 karakter) dan history opsional berisi hingga empat pasangan question dan answer. Respons memuat answer dan source. Akses Kasir dibatasi. Tanpa GEMINI_API_KEY, simulasi lokal menampilkan stok, anggaran atau pemasok. Dengan Gemini aktif, ringkasan data toko dan percakapan dikirim ke Gemini. Kegagalan layanan menghasilkan 503. Chat tidak mengubah data toko.
+
+## Koreksi stok
+
+Di Stok & Batch, pilih pensil untuk membuka /inventory/{batch}/edit. Isi sisa fisik dalam L, kg atau pcs dan batas pakai. Simpan melalui POST /demo dengan aksi editBatch, id, version, qty dan expiry. Nilai nol menandai batch habis. Aksi deleteBatch dengan id dan version mengosongkan stok dan menyembunyikan batch setelah konfirmasi. Keduanya mencatat perubahan di riwayat stok dan audit, serta menandai draf aktif sebagai usang. Kasir tidak memiliki akses ke koreksi stok.

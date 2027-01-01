@@ -218,11 +218,18 @@ final class Shop
         return $this->table('audit_logs')->when($query !== '', fn ($q) => $q->whereRaw('lower(event) like ?', ['%'.mb_strtolower($query).'%']))->latest('id')->get()->map(fn ($r) => [Carbon::parse($r->created_at)->tz('Asia/Jakarta')->format('d/m H:i'), $r->event, $r->mission, $r->po])->all();
     }
 
+    public function activeBatches(): Builder
+    {
+        return $this->table('inventory_batches')->whereNotIn('id',
+            $this->table('stock_movements')->where('reference', 'batch-delete')->select('batch_id')
+        );
+    }
+
     public function state(): array
     {
         $materials = $this->table('ingredients')->orderBy('slot')->get(['name', 'unit', 'minimum', 'warning', 'lifetime'])->map(fn ($r) => (array) $r)->all();
         $items = array_column($materials, 'name');
-        $batches = $this->table('inventory_batches')->orderBy('received_at')->orderBy('id')->get()->map(fn ($b) => [$b->item, $b->remaining, $b->code, $b->expiry, $b->origin])->all();
+        $batches = $this->activeBatches()->orderBy('received_at')->orderBy('id')->get()->map(fn ($b) => [$b->item, $b->remaining, $b->code, $b->expiry, $b->origin, $b->id])->all();
         $catalog = $this->table('catalog_items')->orderBy('item')->get()->groupBy('supplier');
         $suppliers = $this->table('suppliers')->orderBy('slot')->get()->map(fn ($s) => [$s->name, $s->city, $s->lead, $s->shipping, ($catalog[$s->slot] ?? collect())->map(fn ($c) => [$c->item, $c->price, $c->minimum, $c->pack, $c->id])->all(), (bool) $s->available, $s->category,$s->contact,$s->district])->all();
         $incoming = $this->table('incoming_batches')->whereColumn('received', '<', 'ordered')->orderBy('id')->get()->map(fn ($l) => [$l->item, $l->ordered - $l->received, $l->eta])->all();

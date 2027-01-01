@@ -31,6 +31,24 @@ class DemoTest extends TestCase
         $this->postJson('/api/chat', ['question' => 'lagi'])->assertStatus(503);
     }
 
+    public function test_batch_correction_and_removal_keep_history(): void
+    {
+        $id = $this->value('batches.0.5');
+        $expiry = Shop::day()->addDays(8)->toDateString();
+        $this->get("/inventory/$id/edit")->assertOk();
+        $this->sendDemo('editBatch', ['id'=>$id, 'qty'=>-1, 'expiry'=>$expiry])->assertUnprocessable();
+        $this->sendDemo('editBatch', ['id'=>$id, 'qty'=>1.234, 'expiry'=>$expiry])->assertRedirect('/inventory');
+        $this->assertSame(1234, $this->value('batches.0.1'));
+        $this->assertSame($expiry, $this->value('batches.0.3'));
+        $this->assertSame('stale', $this->value('plan.status'));
+        $this->sendDemo('deleteBatch', ['id'=>$id])->assertRedirect('/inventory');
+        $this->assertNotContains($id, array_column($this->value('batches'), 5));
+        $this->assertSame(0, Shop::active()->table('inventory_batches')->where('id', $id)->value('remaining'));
+        $this->assertSame(-1234, Shop::active()->table('stock_movements')->where('reference','batch-delete')->value('delta'));
+        $this->get("/inventory/$id/edit")->assertNotFound();
+        $this->sendDemo('deleteBatch', ['id'=>$id])->assertNotFound();
+    }
+
     private function value(string $key)
     {
         return data_get(Shop::active()->state(), $key);

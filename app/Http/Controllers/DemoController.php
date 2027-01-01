@@ -15,7 +15,10 @@ class DemoController extends Controller
         $data = Shop::active(true)->state();
         $form = $request->route('form');
         $id = $item = null;
-        if (in_array($form, ['catalog', 'edit'], true)) {
+        if ($form === 'editBatch') {
+            $id = (int) $request->route('batch');
+            abort_unless(in_array($id, array_column($data['batches'], 5), true), 404);
+        } elseif (in_array($form, ['catalog', 'edit'], true)) {
             $id = (int) $request->route('supplier');
             abort_unless(isset($data['suppliers'][$id]), 404);
             if ($form === 'edit') {
@@ -67,7 +70,7 @@ class DemoController extends Controller
 
         return match ($r->action) {
             'reset','revise' => redirect('/'),
-            'batch' => redirect('/inventory'),
+            'batch', 'editBatch', 'deleteBatch' => redirect('/inventory'),
             'supplier', 'catalog' => redirect('/suppliers'),
             'receive' => redirect('/orders'),
 

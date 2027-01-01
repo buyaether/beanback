@@ -42,11 +42,13 @@ function recipeText(data: Page["data"], items: string[], recipe: number[]) {
         .filter(Boolean)
         .join(" · ");
 }
-export function Inventory({ items, data, today, menu }: Page) {
+export function Inventory({ items, data, today, menu, act }: Page) {
     const [filter, setFilter] = useState("Semua"),
         [term, setTerm] = useState(""),
         [modal, setModal] = useState("");
-    const rows = data.batches.map(([i, q, code, date, origin]) => ({
+    const [deleteId, setDeleteId] = useState<number | null>(null);
+    const rows = data.batches.map(([i, q, code, date, origin, id]) => ({
+        id,
         i,
         q,
         code,
@@ -61,6 +63,7 @@ export function Inventory({ items, data, today, menu }: Page) {
                 ? "Hampir basi"
                 : "Aman",
     }));
+    const target = rows.find((r) => r.id === deleteId);
     const critical = rows.filter((r) => r.status === "Hampir basi").length;
     const result = rows.filter(
         (r) =>
@@ -174,11 +177,62 @@ export function Inventory({ items, data, today, menu }: Page) {
                                 <small>Batas pakai</small>
                                 {r.date}
                             </div>
-                            <span className="pill">{r.status}</span>
+                            <div className="stack">
+                                <span className="pill">{r.status}</span>
+                                <div className="inline">
+                                    <Link
+                                        className="button"
+                                        href={`/inventory/${r.id}/edit`}
+                                        aria-label={`Edit batch ${r.code}`}
+                                        title="Edit batch"
+                                    >
+                                        <Pencil />
+                                    </Link>
+                                    <button
+                                        aria-label={`Hapus batch ${r.code}`}
+                                        title="Hapus batch"
+                                        onClick={() => setDeleteId(r.id)}
+                                    >
+                                        <Trash2 />
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     ))}
                     {!result.length && <p>Tidak ada batch yang cocok.</p>}
                 </section>
+            )}
+            {target && (
+                <Modal
+                    open
+                    title="Hapus batch?"
+                    close={() => setDeleteId(null)}
+                >
+                    <p>
+                        Sisa {items[target.i]} #{target.code} sebanyak{" "}
+                        {number(
+                            target.q /
+                                (data.materials[target.i].unit === "pcs"
+                                    ? 1
+                                    : 1000),
+                        )}{" "}
+                        {data.materials[target.i].unit} akan dikeluarkan dari
+                        stok. Riwayat tetap tersimpan. Tindakan ini tidak bisa
+                        dibatalkan.
+                    </p>
+                    <div className="inline">
+                        <button onClick={() => setDeleteId(null)}>Batal</button>
+                        <button
+                            className="dark"
+                            onClick={() => {
+                                setDeleteId(null);
+                                act("deleteBatch", { id: target.id });
+                            }}
+                        >
+                            Hapus
+                        </button>
+                    </div>
+                </Modal>
             )}
             {modal === "1" && (
                 <section className="paper pad stack">
@@ -726,45 +780,55 @@ export function Pos({ data, items, menu, act, today, role }: Page) {
                         ),
                     )}
                 </div>
-                <div className="cards">
-                    {menu.map(
-                        ([name, price, recipe], i) =>
-                            (!category ||
-                                category === (i < 4 ? 1 : i < 6 ? 2 : 3)) && (
-                                <button
-                                    className="paper product"
-                                    key={name}
-                                    onClick={() => change(i, 1)}
-                                >
-                                    <MenuArt recipe={recipe} />
-                                    <b>{name}</b>
-                                    <code>{rp(price)}</code>
-                                    <small>
-                                        {recipeText(data, items, recipe)}
-                                    </small>
-                                    {recipe.some(
-                                        (q, k) => q > stock(data, today, k),
-                                    ) && (
-                                        <small className="notice">
-                                            Bahan kurang
+                <div
+                    className="pos-catalog stack"
+                    key={category}
+                    role="region"
+                    aria-label="Daftar produk dan transaksi"
+                >
+                    <div className="cards">
+                        {menu.map(
+                            ([name, price, recipe], i) =>
+                                (!category ||
+                                    category ===
+                                        (i < 4 ? 1 : i < 6 ? 2 : 3)) && (
+                                    <button
+                                        className="paper product"
+                                        key={name}
+                                        onClick={() => change(i, 1)}
+                                    >
+                                        <MenuArt name={name} recipe={recipe} />
+                                        <b>{name}</b>
+                                        <code>{rp(price)}</code>
+                                        <small>
+                                            {recipeText(data, items, recipe)}
                                         </small>
-                                    )}
-                                    <Plus />
-                                </button>
-                            ),
-                    )}
+                                        {recipe.some(
+                                            (q, k) => q > stock(data, today, k),
+                                        ) && (
+                                            <small className="notice">
+                                                Bahan kurang
+                                            </small>
+                                        )}
+                                        <Plus />
+                                    </button>
+                                ),
+                        )}
+                    </div>
+                    <section className="paper pad stack">
+                        <h3>Transaksi terakhir</h3>
+                        {!data.recent.length && (
+                            <p>Belum ada transaksi kasir.</p>
+                        )}
+                        {data.recent.map(([id, total, date]) => (
+                            <div key={id} className="row ruled wrap">
+                                <code>#TRX-{id}</code>
+                                <small>{date} WIB</small>
+                                <b>{rp(total)}</b>
+                            </div>
+                        ))}
+                    </section>
                 </div>
-                <section className="paper pad stack">
-                    <h3>Transaksi terakhir</h3>
-                    {!data.recent.length && <p>Belum ada transaksi kasir.</p>}
-                    {data.recent.map(([id, total, date]) => (
-                        <div key={id} className="row ruled wrap">
-                            <code>#TRX-{id}</code>
-                            <small>{date} WIB</small>
-                            <b>{rp(total)}</b>
-                        </div>
-                    ))}
-                </section>
             </div>
             <aside className="paper pad stack">
                 <h2>Pesanan</h2>

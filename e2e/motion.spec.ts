@@ -88,7 +88,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
             await page.setViewportSize({ width: 360, height: 800 });
             await page.getByRole("button", { name: "Buka navigasi" }).click();
             await panel.getByRole("link", { name: "Kasir Mini" }).click();
-            await expect(page.locator(".product .art")).toHaveCount(10);
+            await expect(page.locator(".product .menu-photo")).toHaveCount(8);
             await page.route("**/api/sales/preview?*", async (route) => {
                 await new Promise((resolve) => setTimeout(resolve, 350));
                 await route.fulfill({ status: 503, body: "" });

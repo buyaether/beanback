@@ -135,6 +135,32 @@ final class Operations
                     }
                     $event = $ids ? 'Misi disetujui · '.count($ids).' PO dibuat' : 'Misi ditolak';
                     break;
+                case 'editBatch':
+                case 'deleteBatch':
+                    $batch = $db->activeBatches()->where('id', $id)->lockForUpdate()->first();
+                    abort_unless($batch, 404);
+                    $unit = $s['materials'][$batch->item]['unit'];
+                    $scale = $unit === 'pcs' ? 1 : 1000;
+                    $remaining = 0;
+                    $expiry = $batch->expiry;
+                    $delete = $action === 'deleteBatch';
+                    if (! $delete) {
+                        $r->validate(['qty' => 'required|numeric|min:0|max:10000', 'expiry' => 'required|date_format:Y-m-d']);
+                        $raw = $r->qty * $scale;
+                        $remaining = (int) round($raw);
+                        Demo::check(abs($remaining - $raw) < 0.0000001, 'Gunakan jumlah bulat dalam mL, g atau pcs.');
+                        $expiry = $r->expiry;
+                        Demo::check(! $batch->roast || $expiry >= $batch->roast, 'Batas pakai tidak boleh sebelum tanggal sangrai '.$batch->roast.'.');
+                    }
+                    $db->table('inventory_batches')->where('id', $id)->update(compact('remaining', 'expiry'));
+                    $db->add('stock_movements', [
+                        'batch_id' => $id, 'delta' => $remaining - $batch->remaining,
+                        'reference' => $delete ? 'batch-delete' : 'batch-edit',
+                    ]);
+                    $event = ($delete ? 'Batch dihapus' : 'Batch dikoreksi').' · '.$batch->code
+                        .' · '.($batch->remaining / $scale).' → '.($remaining / $scale).' '.$unit
+                        .' · batas pakai '.$batch->expiry.' → '.$expiry;
+                    break;
                 case 'ingredient':
                 case 'batch':
                     if ($action === 'ingredient' || $r->boolean('newMaterial')) {
