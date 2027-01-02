@@ -20,7 +20,7 @@ body {
     background: var(--color-cream-paper);
     color: #191918;
     font: 14px/1.5 var(--font-sans);
-    letter-spacing: -0.015em;
+    letter-spacing: 0;
 }
 * {
     min-width: 0;
@@ -70,7 +70,7 @@ h2 svg {
 small,
 .label,
 p {
-    color: #636360;
+    color: #4a4945;
 }
 small {
     display: block;
@@ -80,10 +80,10 @@ small {
     line-height: 1.45;
 }
 .label {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.1em;
 }
 code,
 pre,
@@ -202,10 +202,12 @@ nav {
 nav a {
     line-height: 44px;
     white-space: nowrap;
-    color: #5d5c57;
+    color: #2f2e2b;
+    letter-spacing: 0;
 }
 nav a[aria-current] {
-    color: black;
+    color: #000000;
+    font-weight: 700;
 }
 nav a,
 .top nav,
@@ -233,7 +235,7 @@ dialog nav a[aria-current]::after {
     position: absolute;
     inset: auto auto -1px 0;
     width: 1px;
-    height: 2px;
+    height: 2.5px;
     background: #191918;
     transform-origin: left;
     pointer-events: none;
@@ -255,7 +257,7 @@ dialog nav a[aria-current]::after {
 }
 .meta button,
 .pageTitle a {
-    border-color: #d6d5cf;
+    border-color: #c9c7bf;
 }
 .weather {
     padding-left: 16px;
@@ -334,7 +336,7 @@ textarea {
     font-size: 17px;
 }
 .money span {
-    color: #666;
+    color: #4a4945;
     border-right: 1px solid #ddd;
     padding-right: 12px;
 }
@@ -426,10 +428,11 @@ input[type="checkbox"] {
     border: 0;
     border-radius: 0;
     padding: 15px 0;
-    color: #6b6b68;
+    color: #4a4945;
 }
 .tabs button[aria-pressed="true"] {
-    color: black;
+    color: #000000;
+    font-weight: 700;
 }
 .slip-content > .label {
     margin-bottom: 4px;
@@ -795,8 +798,8 @@ dialog.wide {
 }
 @media (min-width: 1024px) and (max-width: 1100px) {
     .top nav {
-        font-size: 13px;
-        gap: 12px;
+        font-size: 13.5px;
+        gap: 16px;
     }
 }
 @media (max-width: 400px) {
@@ -958,12 +961,12 @@ dialog.wide {
 }
 @media (min-width: 1024px) {
     .top nav {
-        gap: clamp(10px, 1.2vw, 20px);
-        font-size: 13px;
+        gap: clamp(14px, 1.4vw, 24px);
+        font-size: 14px;
     }
     .top .meta {
         gap: 10px;
-        font-size: 12px;
+        font-size: 13px;
     }
     .pageTitle a {
         display: none;
@@ -1152,8 +1155,8 @@ dialog.wide {
         display: none;
     }
     .top nav {
-        gap: 10px;
-        font-size: 12px;
+        gap: 14px;
+        font-size: 13.5px;
     }
 }
 @media (max-width: 900px) {
@@ -1507,7 +1510,7 @@ html[data-keyboard] details::details-content {
         gap: 6px;
     }
     .top nav {
-        gap: clamp(12px, 1.4vw, 24px);
+        gap: clamp(14px, 1.5vw, 26px);
     }
 }
 @media (max-width: 1023px) {
