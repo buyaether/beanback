@@ -32,8 +32,8 @@ function baseUnit(data: Page["data"], i: number) {
     return data.materials[i].unit === "L"
         ? "mL"
         : data.materials[i].unit === "kg"
-          ? "g"
-          : "pcs";
+            ? "g"
+            : "pcs";
 }
 function recipeText(data: Page["data"], items: string[], recipe: number[]) {
     return recipe
@@ -58,11 +58,11 @@ export function Inventory({ items, data, today, menu, act }: Page) {
         status: !q
             ? "Habis"
             : date < today
-              ? "Kedaluwarsa"
-              : Date.parse(date) - Date.parse(today) <=
-                  86400000 * data.materials[i].warning
-                ? "Hampir basi"
-                : "Aman",
+                ? "Kedaluwarsa"
+                : Date.parse(date) - Date.parse(today) <=
+                    86400000 * data.materials[i].warning
+                    ? "Hampir basi"
+                    : "Aman",
     }));
     const target = rows.find((r) => r.id === deleteId);
     const critical = rows.filter((r) => r.status === "Hampir basi").length;
@@ -150,9 +150,9 @@ export function Inventory({ items, data, today, menu, act }: Page) {
                                     {items[i]} ·{" "}
                                     {number(
                                         q /
-                                            (data.materials[i].unit === "pcs"
-                                                ? 1
-                                                : 1000),
+                                        (data.materials[i].unit === "pcs"
+                                            ? 1
+                                            : 1000),
                                     )}{" "}
                                     {data.materials[i].unit} · tiba {date}
                                 </p>
@@ -174,9 +174,9 @@ export function Inventory({ items, data, today, menu, act }: Page) {
                             <code>
                                 {number(
                                     r.q /
-                                        (data.materials[r.i].unit === "pcs"
-                                            ? 1
-                                            : 1000),
+                                    (data.materials[r.i].unit === "pcs"
+                                        ? 1
+                                        : 1000),
                                 )}{" "}
                                 {data.materials[r.i].unit}
                             </code>
@@ -219,9 +219,9 @@ export function Inventory({ items, data, today, menu, act }: Page) {
                         Sisa {items[target.i]} #{target.code} sebanyak{" "}
                         {number(
                             target.q /
-                                (data.materials[target.i].unit === "pcs"
-                                    ? 1
-                                    : 1000),
+                            (data.materials[target.i].unit === "pcs"
+                                ? 1
+                                : 1000),
                         )}{" "}
                         {data.materials[target.i].unit} akan dikeluarkan dari
                         stok. Riwayat tetap tersimpan. Tindakan ini tidak bisa
@@ -291,9 +291,9 @@ export function Inventory({ items, data, today, menu, act }: Page) {
                                         <small>
                                             {urgent.length
                                                 ? "Prioritaskan " +
-                                                  urgent
-                                                      .map((r) => "#" + r.code)
-                                                      .join(", ")
+                                                urgent
+                                                    .map((r) => "#" + r.code)
+                                                    .join(", ")
                                                 : "Tidak ada bahan mendesak"}{" "}
                                             · Maks. {max} paket
                                         </small>
@@ -387,9 +387,9 @@ export function Suppliers({ demoMode, data, act, items }: Page) {
                                             selesai ·{" "}
                                             {done.length
                                                 ? Math.round(
-                                                      (timely * 100) /
-                                                          done.length,
-                                                  ) + "% tepat waktu"
+                                                    (timely * 100) /
+                                                    done.length,
+                                                ) + "% tepat waktu"
                                                 : "Ketepatan belum dinilai"}
                                         </small>
                                         <small>
@@ -529,10 +529,35 @@ export function Orders({ data, items, act }: Page) {
         (o.code + " " + o.name)
             .toLowerCase()
             .includes(search.trim().toLowerCase());
+    const monthNames = [
+        "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+        "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+    ];
     const [query, setQuery] = useState("");
-    const filtered = data.log.filter(([, event, , , actor]) =>
-        [event, actor].join(" ").toLowerCase().includes(query.toLowerCase()),
-    );
+    const [year, setYear] = useState("");
+    const [month, setMonth] = useState("");
+    const years = Array.from(
+        new Set([
+            String(new Date().getFullYear()),
+            ...data.log.map(([date]) => date.slice(6, 10)),
+        ]),
+    ).sort((a, b) => Number(b) - Number(a));
+    const filtered = data.log.filter(([date, event, , , actor]) => {
+        const textMatch = [event, actor]
+            .join(" ")
+            .toLowerCase()
+            .includes(query.trim().toLowerCase());
+        const monthMatch = !month || date.slice(3, 5) === month;
+        const yearMatch = !year || date.slice(6, 10) === year;
+        return textMatch && monthMatch && yearMatch;
+    });
+    const csvParams = new URLSearchParams();
+    if (audit) {
+        if (query.trim()) csvParams.set("q", query.trim());
+        if (year) csvParams.set("year", year);
+        if (month) csvParams.set("month", month);
+    }
+    const csvHref = "/audit.csv" + (csvParams.toString() ? `?${csvParams}` : "");
     function open(i: number) {
         setIds((v) => [...v.filter((x) => x !== i), i].slice(-2));
     }
@@ -552,9 +577,7 @@ export function Orders({ data, items, act }: Page) {
                 </div>
                 <a
                     className="button"
-                    href={
-                        "/audit.csv?q=" + encodeURIComponent(audit ? query : "")
-                    }
+                    href={csvHref}
                 >
                     <Download />
                     Audit CSV
@@ -580,15 +603,48 @@ export function Orders({ data, items, act }: Page) {
                     </div>
                 )}
                 {audit && (
-                    <label>
-                        Cari aktivitas
-                        <input
-                            type="search"
-                            value={query}
-                            onChange={(e) => setQuery(e.target.value)}
-                            placeholder="Nama pegawai, menu, bahan, kode batch atau PO"
-                        />
-                    </label>
+                    <div className="row wrap">
+                        <label style={{ flex: "1 1 240px" }}>
+                            Cari aktivitas
+                            <input
+                                type="search"
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                                placeholder="Nama pegawai, menu, bahan, kode batch atau PO"
+                            />
+                        </label>
+                        <label>
+                            Bulan
+                            <select
+                                value={month}
+                                onChange={(e) => setMonth(e.target.value)}
+                            >
+                                <option value="">Semua bulan</option>
+                                {monthNames.map((name, idx) => (
+                                    <option
+                                        key={name}
+                                        value={String(idx + 1).padStart(2, "0")}
+                                    >
+                                        {name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <label>
+                            Tahun
+                            <select
+                                value={year}
+                                onChange={(e) => setYear(e.target.value)}
+                            >
+                                <option value="">Semua tahun</option>
+                                {years.map((y) => (
+                                    <option key={y} value={y}>
+                                        {y}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    </div>
                 )}
                 {audit ? (
                     filtered.length ? (
@@ -626,8 +682,8 @@ export function Orders({ data, items, act }: Page) {
                                         <small>
                                             {remaining(o)
                                                 ? o.lines.some(
-                                                      (l) => l.received,
-                                                  )
+                                                    (l) => l.received,
+                                                )
                                                     ? "Diterima sebagian"
                                                     : "Menunggu barang"
                                                 : "Diterima"}{" "}
@@ -811,8 +867,8 @@ export function Pos({ demoMode, data, items, menu, act, today, role }: Page) {
                             ([name, price, recipe], i) =>
                                 (!category ||
                                     category ===
-                                        menuCategories.indexOf(menu[i][4]) +
-                                            1) && (
+                                    menuCategories.indexOf(menu[i][4]) +
+                                    1) && (
                                     <button
                                         className="paper product"
                                         key={name}
@@ -836,10 +892,10 @@ export function Pos({ demoMode, data, items, menu, act, today, role }: Page) {
                                                 (q, k) =>
                                                     q > stock(data, today, k),
                                             ) && (
-                                                <small className="notice">
-                                                    Bahan kurang
-                                                </small>
-                                            )}
+                                                    <small className="notice">
+                                                        Bahan kurang
+                                                    </small>
+                                                )}
                                         </div>
                                         <Plus />
                                     </button>

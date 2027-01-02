@@ -97,7 +97,16 @@ class DemoController extends Controller
 
     public function csv()
     {
-        $rows = Shop::active()->logs(request()->string('q')->toString());
+                $filters = request()->validate([
+            'q' => 'nullable|string|max:120',
+            'year' => 'nullable|integer|between:2000,2100',
+            'month' => 'nullable|integer|between:1,12',
+        ]);
+        $rows = Shop::active()->logs(
+            (string) ($filters['q'] ?? ''),
+            isset($filters['year']) ? (int) $filters['year'] : null,
+            isset($filters['month']) ? (int) $filters['month'] : null,
+        );
 
         return response()->streamDownload(function () use ($rows) {
             $file = fopen('php://output', 'w');
@@ -136,7 +145,19 @@ class DemoController extends Controller
             return response()->json(['version' => $s['version'], 'data' => match ($action) {
                 'session' => ['mission' => $s['plan']['id']],
                 'inventory' => ['ingredients' => $s['materials'], 'batches' => $s['batches'], 'incoming' => $s['incoming']],
-                'audit' => $db->logs($r->string('q')->toString()),'orders' => $s['orders'],'order' => $s['orders'][$id],
+                                'audit' => (function () use ($db, $r) {
+                    $filters = $r->validate([
+                        'q' => 'nullable|string|max:120',
+                        'year' => 'nullable|integer|between:2000,2100',
+                        'month' => 'nullable|integer|between:1,12',
+                    ]);
+
+                    return $db->logs(
+                        (string) ($filters['q'] ?? ''),
+                        isset($filters['year']) ? (int) $filters['year'] : null,
+                        isset($filters['month']) ? (int) $filters['month'] : null,
+                    );
+                })(),'orders' => $s['orders'],'order' => $s['orders'][$id],
                 'mission' => $db->plan($mission),'suppliers' => $s['suppliers'],'menu' => $s['menu'],
             }])->header('Cache-Control', 'no-store');
         }

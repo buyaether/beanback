@@ -223,18 +223,34 @@ final class Shop
         return $orders;
     }
 
-    public function logs(string $query = ''): array
+    public function logs(string $query = '', ?int $year = null, ?int $month = null): array
     {
         $needle = '%'.mb_strtolower($query).'%';
-
-        return $this->table('audit_logs')
+        $q = $this->table('audit_logs')
             ->when($query !== '', fn ($q) => $q->where(fn ($filter) => $filter
                 ->whereRaw('lower(event) like ?', [$needle])
-                ->orWhereRaw('lower(actor) like ?', [$needle])))
-            ->latest('id')->get()->map(fn ($r) => [
-                Carbon::parse($r->created_at)->tz('Asia/Jakarta')->format('d/m/Y H:i'),
-                $r->event, $r->mission, $r->po, $r->actor ?? 'Pelaku belum tercatat',
-            ])->all();
+                ->orWhereRaw('lower(actor) like ?', [$needle])));
+
+        if ($year !== null) {
+            $start = Carbon::create($year, $month ?? 1, 1, 0, 0, 0, 'Asia/Jakarta');
+            $end = $month !== null
+                ? $start->copy()->endOfMonth()
+                : $start->copy()->endOfYear();
+            $q->whereBetween('created_at', [$start->copy()->utc(), $end->copy()->utc()]);
+        }
+
+        $rows = $q->latest('id')->get();
+
+        if ($year === null && $month !== null) {
+            $rows = $rows->filter(
+                fn ($r) => (int) Carbon::parse($r->created_at)->tz('Asia/Jakarta')->month === $month
+            )->values();
+        }
+
+        return $rows->map(fn ($r) => [
+            Carbon::parse($r->created_at)->tz('Asia/Jakarta')->format('d/m/Y H:i'),
+            $r->event, $r->mission, $r->po, $r->actor ?? 'Pelaku belum tercatat',
+        ])->all();
     }
 
     public function activeBatches(): Builder
